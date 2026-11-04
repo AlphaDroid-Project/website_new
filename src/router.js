@@ -84,7 +84,9 @@ export function startRouter() {
     if (!a || a.target === '_blank' || a.hasAttribute('download') || a.dataset.external != null) return;
     const href = a.getAttribute('href');
     if (!href || /^(https?:|mailto:)/i.test(href) && new URL(href).origin !== location.origin) return;
-    if (navigate(href)) e.preventDefault();
+    // "Device page" link inside the quick-view dialog: same URL, shown as a full page.
+    const opts = a.hasAttribute('data-full-page') ? { replace: true, state: { view: 'page' } } : {};
+    if (navigate(href, opts)) e.preventDefault();
   });
 
   emit({ initial: true, hash: location.hash });

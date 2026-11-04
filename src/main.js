@@ -9,6 +9,7 @@ import { renderFooter, renderShell, updateActiveNav } from './views/shell.js';
 import { renderHome } from './views/home.js';
 import { isDevicesMounted, renderDevices } from './views/devices.js';
 import { closeDeviceDialog, openDeviceDialog } from './views/deviceDialog.js';
+import { leaveDevicePage, renderDevicePage } from './views/devicePage.js';
 import { setMeta } from './util/html.js';
 import config from './config.json';
 
@@ -88,6 +89,7 @@ onRoute(async (route, meta = {}) => {
   if (route.name !== 'devices') {
     dialogFromList = false;
     closeDeviceDialog();
+    leaveDevicePage();
   }
 
   if (route.name === 'home') {
@@ -104,6 +106,22 @@ onRoute(async (route, meta = {}) => {
 
   if (route.name === 'devices') {
     const wasMounted = isDevicesMounted(app);
+
+    // /devices/<codename>: quick-view dialog when clicked from the list that
+    // is already on screen; a full page for direct links, refreshes, links
+    // from elsewhere, and the dialog's "Device page" link.
+    const asDialog = route.codename && wasMounted && !meta.initial && history.state?.view !== 'page';
+    if (route.codename && !asDialog) {
+      dialogFromList = false;
+      closeDeviceDialog();
+      view = 'device-page';
+      if (!meta.pop) window.scrollTo(0, 0);
+      await renderDevicePage(app, route.codename);
+      if (!meta.initial) focusHeading();
+      return;
+    }
+    leaveDevicePage();
+
     const listPromise = renderDevices(app);
     if (!wasMounted) {
       if (!meta.pop) window.scrollTo(0, 0);

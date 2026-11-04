@@ -16,6 +16,8 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 |---|---|
 | `index.html`, `src/main.js` | App shell and route → view wiring |
 | `src/router.js` | History API routes `/`, `/devices`, `/devices/<codename>`, plus the legacy hash redirects |
+| `src/views/devicePage.js`, `deviceDetails.js` | Full device page, and the details markup shared by the page, the list's quick-view dialog and the build-time generator |
+| `src/render/static.js`, `scripts/prerender.mjs` | Build-time generation of device pages, `devices.html`, `sitemap.xml` and `robots.txt` |
 | `src/data/devices.js` | Pure data logic: override merge, hide, aliases, sort, search, formatting (unit tested) |
 | `src/data/loader.js` | Fetching and fallbacks: local JSON → GitHub API listing; raw OTA JSON for devices missing from the aggregate; changelogs |
 | `src/views/*` | Shell/footer, home, devices list, device card, device dialog |
@@ -34,6 +36,20 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 - Old links (`/#devices?codename=x`, `/#devices`, `/#home`, `/home`) redirect to the new paths.
 - `/sw.js` still unregisters the old service worker, and the app removes leftover registrations.
 
+### Device pages
+- Every listed device has a real page at `/devices/<codename>`, generated at build time
+  (`dist/devices/<codename>.html`). Each has its own title, description, canonical URL, Open Graph
+  tags (the device image as the link preview) and the device details in the HTML. Shared links preview
+  as the device, and crawlers see the content without running JavaScript.
+- Alias codenames (e.g. `/devices/citrine`) get the parent's page with a canonical URL pointing to the
+  parent. In the browser the URL is rewritten to the parent.
+- A direct link, a refresh or a link from the home page shows the **full page**. Clicking a card on the
+  device list opens the **quick-view dialog** at the same URL; its "Device page" link switches to the
+  full page.
+- In the browser the page re-renders from the deployed JSON (the same data the build used), then
+  adds variant switching, copy buttons and the live changelog.
+- `sitemap.xml` lists `/`, `/devices` and every device page; `robots.txt` points to it.
+
 ### Changes and fixes
 - Clean URLs; search and OEM filter state are kept in `?q=` / `?oem=`.
 - SHA-256/MD5 are shown with copy buttons (they were already in the data).
@@ -50,9 +66,10 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server on :5173 |
-| `npm run build` / `npm run preview` | Production build in `dist/`, served on :4173 |
+| `npm run build` | `vite build`, then `scripts/prerender.mjs` generates the device pages, `devices.html`, the sitemap and robots.txt |
+| `npm run serve` | Serves `dist/` like the hosts do (clean URLs, real 404s) on :4173. Use this rather than `npm run preview` to check device pages |
 | `npm test` | Unit tests against the real `public/data` files |
-| `npm run test:e2e` | Builds must exist; starts `vite preview` and runs Playwright checks (`BASE_URL=…` to target another server) |
+| `npm run test:e2e` | Needs a build; starts `scripts/serve-dist.mjs` and runs Playwright checks, including the raw generated HTML (`BASE_URL=…` to target another server) |
 | `npm run fetch-devices -- --dry-run` | Fetch OTA data and report without writing (`--from-git` if api.github.com is unreachable) |
 | `npm run health-check` | Data freshness, API and file checks; writes `health-check-results.json` |
 
@@ -78,10 +95,16 @@ only goes live through a rebuild.
 The build output (`dist/`) is static. The target host is Cloudflare Pages, Netlify or Vercel:
 
 - Build command `npm run build`, output directory `dist`, Node 22.
-- `public/_redirects` and `public/_headers` (Cloudflare Pages / Netlify) and `vercel.json` (Vercel)
-  rewrite `/devices` and `/devices/*` to `index.html`, redirect `/home`, set long-term caching for
+- `/devices` and `/devices/<codename>` are real files (`devices.html`, `devices/<codename>.html`) served
+  at extension-less URLs. Cloudflare Pages and Netlify do this by default; `vercel.json` sets
+  `cleanUrls`. **Confirm this on the chosen host's preview deploy** (e.g. `/devices/grus` returns the
+  Mi 9 SE page with status 200).
+- There are deliberately no SPA rewrites for `/devices/*`: Cloudflare applies `_redirects` rewrites
+  even when a file exists, which would hide the generated pages. Unknown paths, including unknown
+  devices, get `public/404.html` with status 404. New devices only appear through a `device_db.json`
+  commit, which triggers a rebuild anyway.
+- `public/_redirects` redirects `/home`. `public/_headers` and `vercel.json` set long-term caching for
   hashed `/assets/*` and `no-cache` for `/data/*`.
-- Unknown paths are served `public/404.html`.
 
 ## Cutover checklist (each step needs approval; nothing here has been done)
 

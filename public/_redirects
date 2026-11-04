@@ -1,5 +1,5 @@
-# Cloudflare Pages and Netlify. Client-side routes are served by index.html;
-# static files (/assets, /data, /images, /tools) are matched before these rules.
-/home          /             301
-/devices       /index.html   200
-/devices/*     /index.html   200
+# Cloudflare Pages and Netlify.
+# /devices and /devices/<codename> are real files generated at build time
+# (dist/devices.html, dist/devices/<codename>.html); both hosts serve them at
+# the extension-less URL. Unknown paths get 404.html.
+/home    /    301

@@ -3,7 +3,8 @@
  *
  *   npm run build && npm run test:e2e
  *
- * Starts `vite preview` (unless BASE_URL is set), drives Chromium with
+ * Starts scripts/serve-dist.mjs, which serves dist/ like the target hosts
+ * (clean URLs, real 404s), unless BASE_URL is set. Drives Chromium with
  * Playwright, and exits non-zero on any failure. Uses the globally available
  * `playwright` package (preinstalled in the cloud environment; locally run
  * `npx playwright install chromium` once). Network-dependent checks
@@ -32,7 +33,7 @@ let base = process.env.BASE_URL;
 if (!base) {
   const port = 4180 + Math.floor(Math.random() * 100);
   base = `http://localhost:${port}`;
-  server = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { cwd: root, stdio: 'ignore' });
+  server = spawn(process.execPath, ['scripts/serve-dist.mjs', String(port)], { cwd: root, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
     try {
       if ((await fetch(base)).ok) break;
@@ -119,20 +120,43 @@ try {
     await page.click('.oem-option[data-oem=""]');
   });
 
-  await check('legacy #devices?codename=grus link opens the dialog at /devices/grus', async () => {
-    await page.goto(`${base}/#devices?codename=grus`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('dialog[open] .dd-download');
-    assert(new URL(page.url()).pathname === '/devices/grus', page.url());
-    assert((await page.locator('#device-dialog-title').textContent()) === db.overrides.grus.model, 'model');
-    assert((await page.locator('.dd-download').getAttribute('href')) === grusBuilds[0].download, 'download url');
-    assert((await page.locator('#dd-md5').textContent()) === grusBuilds[0].md5, 'md5');
+  await check('generated /devices/grus HTML has device title, preview tags and details (no JS)', async () => {
+    const res = await fetch(`${base}/devices/grus`);
+    assert(res.status === 200, `status ${res.status}`);
+    const html = await res.text();
+    const model = db.overrides.grus.model;
+    assert(html.includes(`<title>${model} (grus) | AlphaDroid</title>`), 'title');
+    assert(html.includes(`property="og:title" content="${model} (grus) | AlphaDroid"`), 'og:title');
+    assert(/property="og:image" content="https:\/\/[^"]+\/images\/devices\/grus\.png"/.test(html), 'absolute og:image');
+    assert(/<link rel="canonical" href="https:\/\/[^"]+\/devices\/grus"/.test(html), 'canonical');
+    assert(html.includes(`href="${grusBuilds[0].download}"`), 'download link in HTML');
+    assert(html.includes(grusBuilds[0].sha256), 'sha256 in HTML');
+    assert((html.match(/<title>/g) || []).length === 1, 'single title');
+  });
+
+  await check('alias page is canonical to its parent; sitemap and robots exist', async () => {
+    const html = await (await fetch(`${base}/devices/citrine`)).text();
+    assert(/<link rel="canonical" href="https:\/\/[^"]+\/devices\/beryl"/.test(html), 'alias canonical');
+    const xml = await (await fetch(`${base}/sitemap.xml`)).text();
+    assert((xml.match(/<url>/g) || []).length === expectedCount + 2, `sitemap urls ${(xml.match(/<url>/g) || []).length}`);
+    assert((await (await fetch(`${base}/robots.txt`)).text()).includes('Sitemap:'), 'robots');
+  });
+
+  await check('direct link /devices/grus shows the full device page', async () => {
+    await page.goto(`${base}/devices/grus`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.device-page .det-download');
+    assert((await page.locator('dialog[open]').count()) === 0, 'dialog should not be open');
+    assert((await page.locator('h1').textContent()) === db.overrides.grus.model, 'h1');
+    assert((await page.locator('.det-download').getAttribute('href')) === grusBuilds[0].download, 'download url');
+    assert((await page.locator('.hash-value').nth(1).textContent()) === grusBuilds[0].md5, 'md5');
+    assert((await page.title()).startsWith(db.overrides.grus.model), 'document title');
   });
 
   await check('variant switch updates download, size and hashes', async () => {
     if (grusBuilds.length < 2) return 'skip';
     await page.click('.variant[data-index="1"]');
-    assert((await page.locator('.dd-download').getAttribute('href')) === grusBuilds[1].download, 'download url');
-    assert((await page.locator('#dd-sha256').textContent()) === grusBuilds[1].sha256, 'sha256');
+    assert((await page.locator('.det-download').getAttribute('href')) === grusBuilds[1].download, 'download url');
+    assert((await page.locator('.hash-value').first().textContent()) === grusBuilds[1].sha256, 'sha256');
     assert((await page.locator('.variant[data-index="1"]').getAttribute('aria-pressed')) === 'true', 'pressed');
   });
 
@@ -149,36 +173,76 @@ try {
     assert(!/No changelog|could not be reached/.test(txt), txt.slice(0, 80));
   });
 
-  await check('Escape closes the dialog and returns to /devices', async () => {
+  await check('legacy #devices?codename=grus link lands on the device page', async () => {
+    await page.goto(`${base}/#devices?codename=grus`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.device-page .det-download');
+    assert(new URL(page.url()).pathname === '/devices/grus', page.url());
+    assert((await page.locator('dialog[open]').count()) === 0, 'no dialog');
+  });
+
+  await check('list card opens the quick-view dialog; Escape returns to /devices', async () => {
+    await page.goto(`${base}/devices`, { waitUntil: 'networkidle' });
+    await page.click('.device-card[data-codename="grus"] .device-link');
+    await page.waitForSelector('dialog[open] .det-download');
+    assert(new URL(page.url()).pathname === '/devices/grus', page.url());
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     assert((await page.locator('dialog[open]').count()) === 0, 'still open');
     assert(new URL(page.url()).pathname === '/devices', page.url());
+    assert((await page.locator('.device-card').count()) === expectedCount, 'list still shown');
   });
 
-  await check('card click opens dialog; Back closes it', async () => {
+  await check('dialog Back closes it; "Device page" link opens the full page', async () => {
     await page.click('.device-card[data-codename="grus"] .device-link');
-    await page.waitForSelector('dialog[open] .dd-download');
-    assert(new URL(page.url()).pathname === '/devices/grus', page.url());
+    await page.waitForSelector('dialog[open] .det-download');
     await page.goBack();
     await page.waitForTimeout(200);
     assert((await page.locator('dialog[open]').count()) === 0, 'dialog open after back');
     assert(new URL(page.url()).pathname === '/devices', page.url());
+    await page.click('.device-card[data-codename="grus"] .device-link');
+    await page.waitForSelector('dialog[open] [data-full-page]');
+    await page.click('dialog[open] [data-full-page]');
+    await page.waitForSelector('.device-page .det-download');
+    assert((await page.locator('dialog[open]').count()) === 0, 'dialog closed');
+    assert(new URL(page.url()).pathname === '/devices/grus', page.url());
+    await page.goBack();
+    await page.waitForSelector('.devices-page .device-card');
+    assert(new URL(page.url()).pathname === '/devices', `back -> ${page.url()}`);
   });
 
-  await check('alias codename resolves to its parent device', async () => {
+  await check('home card opens the full device page', async () => {
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const codename = await page.locator('#download .device-card').first().getAttribute('data-codename');
+    await page.click('#download .device-card .device-link >> nth=0');
+    await page.waitForSelector('.device-page .det-actions');
+    assert(new URL(page.url()).pathname.toLowerCase() === `/devices/${codename}`, page.url());
+  });
+
+  await check('alias codename resolves to its parent device page', async () => {
     await page.goto(`${base}/devices/citrine`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('dialog[open] #device-dialog-title');
-    assert((await page.locator('#device-dialog-title').textContent()) === db.overrides.beryl.model, 'beryl model');
-    assert((await page.locator('.dd-unified').textContent()).includes('citrine'), 'unified codenames');
+    await page.waitForSelector('.device-page h1');
+    assert((await page.locator('h1').textContent()) === db.overrides.beryl.model, 'beryl model');
+    assert(new URL(page.url()).pathname === '/devices/beryl', `url ${page.url()}`);
+    assert((await page.locator('.det-unified').textContent()).includes('citrine'), 'unified codenames');
   });
 
-  await check('unknown device and unknown page', async () => {
-    await page.goto(`${base}/devices/not-a-device`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('dialog[open]');
-    assert((await page.locator('#device-dialog-title').textContent()) === 'Device not found', 'device not found');
-    await page.goto(`${base}/does/not/exist`, { waitUntil: 'networkidle' });
+  await check('unknown device and page return HTTP 404', async () => {
+    assert((await fetch(`${base}/devices/not-a-device`)).status === 404, 'device 404');
+    const res = await page.goto(`${base}/does/not/exist`, { waitUntil: 'networkidle' });
+    assert(res.status() === 404, `status ${res.status()}`);
     assert((await page.locator('h1').textContent()) === 'Page not found', 'page not found');
+  });
+
+  await check('in-app link to an unknown device shows "Device not found"', async () => {
+    await page.goto(`${base}/devices`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      const a = Object.assign(document.createElement('a'), { href: '/devices/not-a-device', textContent: 'x' });
+      document.querySelector('#app').append(a);
+      a.click();
+    });
+    await page.waitForSelector('dialog[open] #device-dialog-title');
+    assert((await page.locator('#device-dialog-title').textContent()) === 'Device not found', 'not found');
+    await page.keyboard.press('Escape');
   });
 
   await check('legacy /home and #devices paths redirect', async () => {
@@ -213,7 +277,7 @@ try {
 
   await check('no uncaught page errors', async () => assert(!pageErrors.length, pageErrors.join(' | ')));
   await check('no failed same-site requests', async () => {
-    const own = badResponses.filter((r) => r.includes(base) && !r.includes('/does/not/exist'));
+    const own = badResponses.filter((r) => r.includes(base) && !/does\/not\/exist|not-a-device/.test(r));
     assert(!own.length, own.join(' | '));
   });
 } finally {

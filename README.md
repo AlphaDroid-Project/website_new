@@ -18,9 +18,13 @@ npm run dev        # http://localhost:5173
 
 ```bash
 npm test           # unit tests (real device data)
-npm run build      # static output in dist/
+npm run build      # static output in dist/, including a page per device
+npm run serve      # serve dist/ like the production host (http://localhost:4173)
 npm run test:e2e   # browser checks against the build (Playwright + Chromium)
 ```
+
+Every device has its own page, e.g. `/devices/grus`, generated at build time with the device's
+title and link-preview image. Old links (`/#devices?codename=grus`) redirect there.
 
 ## Maintaining devices
 

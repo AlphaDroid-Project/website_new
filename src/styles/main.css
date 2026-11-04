@@ -615,7 +615,7 @@ dialog.device-dialog::backdrop {
   margin: 0.35rem 0;
 }
 .dd-maintainer,
-.dd-unified {
+.det-unified {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -624,7 +624,7 @@ dialog.device-dialog::backdrop {
   flex-wrap: wrap;
 }
 .dd-maintainer i,
-.dd-unified i {
+.det-unified i {
   font-size: 1.15rem;
   width: 1.15rem;
   height: 1.15rem;
@@ -648,20 +648,20 @@ dialog.device-dialog::backdrop {
   color: var(--on-surface-variant);
   margin-bottom: 0.35rem;
 }
-.dd-variants {
+.det-variants {
   margin-bottom: 1rem;
 }
-.dd-variants .chip,
+.det-variants .chip,
 .link-group .chip {
   margin: 0 0.4rem 0.4rem 0;
 }
-.dd-facts {
+.det-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 @media (max-width: 480px) {
-  .dd-facts {
+  .det-facts {
     grid-template-columns: 1fr 1fr;
   }
   .dd-head {
@@ -688,7 +688,7 @@ dialog.device-dialog::backdrop {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.dd-filename-wrap {
+.det-filename {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -696,7 +696,7 @@ dialog.device-dialog::backdrop {
   color: var(--on-surface-variant);
   font-size: 0.85rem;
 }
-.dd-filename-wrap code {
+.det-filename code {
   overflow-wrap: anywhere;
 }
 .hash-row {
@@ -719,12 +719,12 @@ dialog.device-dialog::backdrop {
   white-space: nowrap;
   font-size: 0.8rem;
 }
-.dd-changelog {
+.det-changelog {
   margin: 1rem 0;
   border-radius: 1rem;
   background: var(--surface-container-low);
 }
-.dd-changelog summary {
+.det-changelog summary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -733,17 +733,17 @@ dialog.device-dialog::backdrop {
   font-weight: 600;
   list-style: none;
 }
-.dd-changelog summary::-webkit-details-marker {
+.det-changelog summary::-webkit-details-marker {
   display: none;
 }
-.dd-changelog summary::after {
+.det-changelog summary::after {
   content: 'expand_more';
   font-family: var(--font-icon);
   font-size: 1.5rem;
   margin-left: 0.25rem;
   transition: transform var(--speed2);
 }
-.dd-changelog[open] summary::after {
+.det-changelog[open] summary::after {
   transform: rotate(180deg);
 }
 .changelog-state {
@@ -754,6 +754,10 @@ dialog.device-dialog::backdrop {
 }
 .changelog-text {
   margin: 0;
+  /* reset BeerCSS's default <pre> block styling */
+  background: none;
+  border: none;
+  border-radius: 0;
   padding: 0 1rem 1rem;
   max-height: 20rem;
   overflow: auto;
@@ -768,12 +772,101 @@ dialog.device-dialog::backdrop {
 .link-group .chip i.small {
   font-size: 1rem;
 }
-.dd-actions {
+.det-actions {
+  margin-top: 1.25rem;
+}
+.device-dialog .det-actions {
   position: sticky;
   bottom: 0;
   margin: 1.25rem -1.5rem -1.5rem;
   padding: 1rem 1.5rem;
   background: linear-gradient(to top, var(--surface-container-high) 70%, transparent);
+}
+.dd-pagelink {
+  margin: 0.35rem 0 0;
+}
+.dd-pagelink a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.dd-pagelink i {
+  font-size: 1.1rem;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---------- Device page ---------- */
+
+.device-page {
+  padding-top: 1.5rem;
+}
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--on-surface-variant);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.4rem 0.8rem 0.4rem 0.5rem;
+  border-radius: 2rem;
+}
+.breadcrumb a:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+.device-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2.5rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.device-page-media {
+  position: sticky;
+  top: calc(var(--top-bar) + 1rem);
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 2rem;
+  background: radial-gradient(circle at 50% 70%, var(--surface-container-highest), var(--surface-container-low) 70%);
+}
+.device-page-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 1.5rem;
+}
+.device-page-media.no-image .device-fallback {
+  display: block;
+}
+.device-page-title {
+  text-align: start;
+  margin: 0.5rem 0 0.25rem;
+}
+.device-page-details {
+  margin-top: 1.5rem;
+}
+.device-page .det-changelog .changelog-text {
+  max-height: 28rem;
+}
+.device-page .det-actions {
+  text-align: start;
+}
+@media (max-width: 840px) {
+  .device-page-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .device-page-media {
+    position: static;
+    max-width: 22rem;
+    width: 100%;
+    margin: 0 auto;
+  }
 }
 
 /* ---------- Footer ---------- */
@@ -797,7 +890,7 @@ dialog.device-dialog::backdrop {
   font-weight: 650;
   margin: 0.5rem 0 0.75rem;
 }
-.footer-list {
+.site-footer .footer-list {
   list-style: none;
   margin: 0;
   padding: 0;

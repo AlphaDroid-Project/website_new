@@ -1,0 +1,87 @@
+name: Manual device data update
+
+on:
+  workflow_dispatch:
+    inputs:
+      update_type:
+        description: 'Type of update'
+        type: choice
+        default: dry_run
+        options:
+          - dry_run
+          - full
+          - incremental
+          - force
+      check_recent:
+        description: 'incremental: OTA commits from the last N minutes'
+        type: string
+        default: '60'
+      specific_files:
+        description: 'Only these files, comma-separated (e.g. grus.json,aston.json); merged into the existing data'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Update device data
+        id: fetch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPDATE_TYPE: ${{ inputs.update_type }}
+          CHECK_RECENT: ${{ inputs.check_recent }}
+          SPECIFIC_FILES: ${{ inputs.specific_files }}
+        run: |
+          [[ "$CHECK_RECENT" =~ ^[0-9]+$ ]] || { echo "check_recent must be a number"; exit 1; }
+          [[ "$SPECIFIC_FILES" =~ ^[A-Za-z0-9_.,\ -]*$ ]] || { echo "specific_files contains invalid characters"; exit 1; }
+          export TRIGGER_REASON="manual_${UPDATE_TYPE}"
+          args=()
+          case "$UPDATE_TYPE" in
+            dry_run) args+=(--dry-run) ;;
+            force) args+=(--force) ;;
+            incremental) [[ -z "$SPECIFIC_FILES" ]] && args+=(--since-minutes "$CHECK_RECENT") ;;
+          esac
+          [[ -n "$SPECIFIC_FILES" ]] && args+=(--files "$SPECIFIC_FILES")
+          node scripts/fetch-devices.mjs "${args[@]}"
+
+      - name: Commit data
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          UPDATE_TYPE: ${{ inputs.update_type }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/devices.json
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "chore(data): manual $UPDATE_TYPE update of device data"
+          git push
+
+      - name: Summary
+        if: always()
+        env:
+          UPDATE_TYPE: ${{ inputs.update_type }}
+          FILES: ${{ inputs.specific_files }}
+          CHANGED: ${{ steps.fetch.outputs.changed }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          {
+            echo "## Manual device data update"
+            echo "- Type: $UPDATE_TYPE"
+            echo "- Files: ${FILES:-all}"
+            echo "- Committed: ${CHANGED:-false}"
+            echo "- Triggered by: $ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"

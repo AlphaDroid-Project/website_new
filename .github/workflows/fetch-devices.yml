@@ -1,0 +1,82 @@
+name: Fetch device JSONs
+
+# Aggregates AlphaDroid-devices/OTA device JSON into public/data/devices.json.
+#
+# MANUAL ONLY until cutover. The previous site's repository still receives the
+# OTA repo's repository_dispatch and runs the schedules. At cutover (with
+# approval), add here:
+#   schedule:
+#     - cron: '0 */12 * * *'
+#   repository_dispatch:
+#     types: [ota-update, ota-device-update]
+# and point OTA/.github/workflows/notify-website.yml at this repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Fetch and report only; do not commit'
+        type: boolean
+        default: true
+      force:
+        description: 'Write even if device data is unchanged'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch and aggregate device JSONs
+        id: fetch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRIGGER_REASON: ${{ github.event_name == 'repository_dispatch' && 'webhook' || github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          [[ "$DRY_RUN" == "true" ]] && args+=(--dry-run)
+          [[ "$FORCE" == "true" ]] && args+=(--force)
+          node scripts/fetch-devices.mjs "${args[@]}"
+
+      - name: Commit data
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          # No [skip ci]: static hosts (Cloudflare Pages/Netlify/Vercel) must rebuild to publish new data.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/devices.json
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "chore(data): update device data ($TRIGGER)"
+          git push
+
+      - name: Summary
+        if: always()
+        env:
+          CHANGED: ${{ steps.fetch.outputs.changed }}
+          COUNT: ${{ steps.fetch.outputs.device_count }}
+          FAILED: ${{ steps.fetch.outputs.failed }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          {
+            echo "## Device data update"
+            echo "- Dry run: ${DRY_RUN:-false}"
+            echo "- Devices: ${COUNT:-n/a} (failed files: ${FAILED:-n/a})"
+            echo "- Committed: ${CHANGED:-false}"
+          } >> "$GITHUB_STEP_SUMMARY"

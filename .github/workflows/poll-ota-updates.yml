@@ -1,0 +1,78 @@
+name: Poll OTA repository for updates
+
+# Refreshes only the device files changed in recent OTA commits.
+# Unlike the previous version, it exits without fetching when nothing changed.
+#
+# MANUAL ONLY until cutover. At cutover (with approval), add:
+#   schedule:
+#     - cron: '*/15 * * * *'
+
+on:
+  workflow_dispatch:
+    inputs:
+      check_interval:
+        description: 'Look at OTA commits from the last N minutes'
+        type: string
+        default: '30'
+      force_update:
+        description: 'Full refresh even if no changes were detected'
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Fetch and report only; do not commit'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Refresh changed device files
+        id: fetch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRIGGER_REASON: ${{ github.event_name == 'schedule' && 'scheduled_poll' || 'manual_poll' }}
+          CHECK_INTERVAL: ${{ inputs.check_interval || '30' }}
+          FORCE: ${{ inputs.force_update }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          [[ "$CHECK_INTERVAL" =~ ^[0-9]+$ ]] || { echo "check_interval must be a number"; exit 1; }
+          args=(--since-minutes "$CHECK_INTERVAL")
+          [[ "$FORCE" == "true" ]] && args=(--force)
+          [[ "$DRY_RUN" == "true" ]] && args+=(--dry-run)
+          node scripts/fetch-devices.mjs "${args[@]}"
+
+      - name: Commit data
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/devices.json
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "chore(data): poll update of device data"
+          git push
+
+      - name: Summary
+        if: always()
+        env:
+          CHANGED: ${{ steps.fetch.outputs.changed }}
+          SKIPPED: ${{ steps.fetch.outputs.skipped }}
+        run: |
+          {
+            echo "## OTA poll"
+            echo "- No recent device changes: ${SKIPPED:-false}"
+            echo "- Committed: ${CHANGED:-false}"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,54 @@
+name: Health check
+
+# MANUAL ONLY until cutover. At cutover (with approval), add:
+#   schedule:
+#     - cron: '0 * * * *'
+
+on:
+  workflow_dispatch:
+    inputs:
+      check_type:
+        description: 'Type of health check'
+        type: choice
+        default: full
+        options:
+          - full
+          - data_freshness
+          - api_status
+          - website_status
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run health check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHECK_TYPE: ${{ inputs.check_type || 'full' }}
+        run: node scripts/health-check.mjs
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-check-results
+          path: health-check-results.json
+          if-no-files-found: ignore
+      - name: Summary
+        if: always()
+        run: |
+          [ -f health-check-results.json ] || { echo "No results" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          {
+            echo "## Health check: $(jq -r .overallStatus health-check-results.json)"
+            echo "- Data: $(jq -r '.checks.dataFreshness.status // "n/a"' health-check-results.json) ($(jq -r '.checks.dataFreshness.deviceCount // "n/a"' health-check-results.json) devices)"
+            echo "- API: $(jq -r '.checks.apiStatus.status // "n/a"' health-check-results.json)"
+            jq -r '.warnings[]? | "- ⚠️ " + .' health-check-results.json
+            jq -r '.errors[]? | "- ❌ " + .' health-check-results.json
+          } >> "$GITHUB_STEP_SUMMARY"

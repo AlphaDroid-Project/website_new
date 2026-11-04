@@ -1,0 +1,103 @@
+# Development
+
+## Architecture
+
+There's no application server and no database. The site is a static Vite build that loads
+device data at runtime. GitHub Actions keeps that data current.
+
+```
+AlphaDroid-devices/OTA (device JSON, changelogs)
+   │  GitHub Actions (scripts/fetch-devices.mjs) ──► public/data/devices.json ─┐
+   │                                                  public/data/device_db.json ├─► browser
+   └──────────── raw.githubusercontent.com (changelogs, fallbacks) ──────────────┘
+```
+
+| Path | Purpose |
+|---|---|
+| `index.html`, `src/main.js` | App shell and route → view wiring |
+| `src/router.js` | History API routes `/`, `/devices`, `/devices/<codename>`, plus the legacy hash redirects |
+| `src/data/devices.js` | Pure data logic: override merge, hide, aliases, sort, search, formatting (unit tested) |
+| `src/data/loader.js` | Fetching and fallbacks: local JSON → GitHub API listing; raw OTA JSON for devices missing from the aggregate; changelogs |
+| `src/views/*` | Shell/footer, home, devices list, device card, device dialog |
+| `src/config.json` | Site text, M3 theme palette, navigation, OEM brand colours, data URLs, changelog branches |
+| `src/styles/main.css` | Styles on top of BeerCSS 3 (bundled from npm; no CDN) |
+| `public/` | Copied verbatim: data, images, `sw.js`, `tools/banner`, host config, `404.html` |
+| `scripts/` | Data pipeline (`fetch-devices.mjs`) and `health-check.mjs` |
+| `tests/unit`, `tests/e2e` | Vitest; Playwright checks against the production build |
+
+### Behaviour carried over from the previous site
+- `device_db.json` is the authoritative list. Override fields win over the OTA data, `hide`/`hidden`
+  removes a device, and `aliases` fold codenames into their parent (in search, deep links and the dialog).
+- Cards are sorted newest first by the first build's timestamp. Home shows `ui.deviceLimits.homePreview` (3).
+- Search matches every token against codename, model, OEM, aliases and maintainer. OEM filter chips.
+- The dialog shows variants (gapps/vanilla), release date, version, size, source/support links, the changelog and the download.
+- Old links (`/#devices?codename=x`, `/#devices`, `/#home`, `/home`) redirect to the new paths.
+- `/sw.js` still unregisters the old service worker, and the app removes leftover registrations.
+
+### Changes and fixes
+- Clean URLs; search and OEM filter state are kept in `?q=` / `?oem=`.
+- SHA-256/MD5 are shown with copy buttons (they were already in the data).
+- Changelogs: `alpha-17.0` is added to the branch list (in `config.json`), and the OTA file's own
+  capitalisation is tried too (fixes `changelog_Spacewar.txt`).
+- Device image paths are made absolute so nested routes work. Unused images (about 19 MB) were not copied.
+- Banner tool: fixed asset paths, plus the `els.brand` typo that stopped live preview.
+- Pipeline: the three inline copies of the fetch script became one script. Partial updates now *merge*
+  (the old manual `specific_files` mode replaced `devices.json` with only those devices). The poll no longer
+  fetches when nothing changed.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server on :5173 |
+| `npm run build` / `npm run preview` | Production build in `dist/`, served on :4173 |
+| `npm test` | Unit tests against the real `public/data` files |
+| `npm run test:e2e` | Builds must exist; starts `vite preview` and runs Playwright checks (`BASE_URL=…` to target another server) |
+| `npm run fetch-devices -- --dry-run` | Fetch OTA data and report without writing (`--from-git` if api.github.com is unreachable) |
+| `npm run health-check` | Data freshness, API and file checks; writes `health-check-results.json` |
+
+No environment variables are needed to run the site. `GITHUB_TOKEN` is optional for the scripts
+(it raises the API rate limit). Node 20+ is required.
+
+## Data pipeline (GitHub Actions)
+
+| Workflow | Now | At cutover (with approval) |
+|---|---|---|
+| `fetch-devices.yml` | manual, dry run by default | add `schedule: '0 */12 * * *'` and `repository_dispatch: [ota-update, ota-device-update]` |
+| `poll-ota-updates.yml` | manual, dry run by default | add `schedule: '*/15 * * * *'` |
+| `manual-update.yml` | manual (`dry_run` default; `full`, `incremental`, `force`, `specific_files`) | unchanged |
+| `health-check.yml` | manual | add `schedule: '0 * * * *'` |
+| `ci.yml` | pull requests / manual: unit tests and build | unchanged |
+
+Data commits go to the branch the workflow runs on. They intentionally do **not** use
+`[skip ci]`, because Cloudflare Pages and Netlify skip deploys for such commits and new data
+only goes live through a rebuild.
+
+## Hosting
+
+The build output (`dist/`) is static. The target host is Cloudflare Pages, Netlify or Vercel:
+
+- Build command `npm run build`, output directory `dist`, Node 22.
+- `public/_redirects` and `public/_headers` (Cloudflare Pages / Netlify) and `vercel.json` (Vercel)
+  rewrite `/devices` and `/devices/*` to `index.html`, redirect `/home`, set long-term caching for
+  hashed `/assets/*` and `no-cache` for `/data/*`.
+- Unknown paths are served `public/404.html`.
+
+## Cutover checklist (each step needs approval; nothing here has been done)
+
+1. Choose the host and connect this repository (production branch `main`). Check the preview deploys first.
+2. Point `alphadroid.org` DNS at the new host (the old repo's `CNAME` file stays until then).
+3. Enable the schedules above in this repo's workflows.
+4. In `AlphaDroid-devices/OTA`, change `notify-website.yml`'s `repository:` to this repo. The
+   `ALPHADROID_WEBHOOK_TOKEN` PAT must have access to it.
+5. Disable the schedules in the old repo so two bots don't commit in parallel.
+6. Run `health-check.yml` and confirm `devices.json` updates and deploys.
+
+## Known follow-ups
+- Device PNGs total about 41 MB (around 570 KB each). Converting them to resized WebP/AVIF at build time would
+  speed up the device list a lot. That would change assets, so it's left for a decision.
+- `device_db.json` has an `image` for `spartan` that doesn't exist (the card shows a placeholder), and
+  `apollo` has no OTA file (it shows "No builds yet"). The OTA files `apollon`, `klee` and `onyx`
+  aren't listed because they have no `device_db.json` entry. Same behaviour as the old site.
+- Six OTA device files currently fail to parse upstream (`beyond1lte`, `beyond2lte`, `beyondx`, `chime`,
+  `d1`, `d2x`: invalid JSON). The fetch script reports them, as the old workflow did.

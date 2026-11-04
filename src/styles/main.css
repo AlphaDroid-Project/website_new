@@ -27,6 +27,11 @@ body > :is(main, header, footer, nav.bottom) {
   min-width: 0;
 }
 
+/* BeerCSS sets display on buttons etc., which would override [hidden]. */
+[hidden] {
+  display: none !important;
+}
+
 html.dialog-open {
   overflow: hidden;
 }
@@ -60,15 +65,15 @@ pre {
 
 /* ---------- Top bar, rail, bottom bar ---------- */
 
-header.top-bar {
+body > header.top-bar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 40;
+  isolation: isolate;
   height: var(--top-bar);
   padding: 0 1rem;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent);
 }
 header.top-bar > nav {
@@ -371,6 +376,12 @@ main#app {
 .devices-grid {
   align-items: stretch;
 }
+/* Home preview: three across from tablet width up. */
+@media (min-width: 601px) {
+  #download .device-card {
+    grid-column: span 4;
+  }
+}
 .device-card {
   min-width: 0;
   /* reset BeerCSS's default <article> card styling; the link is the card */
@@ -448,15 +459,13 @@ main#app {
   font-size: 0.85rem;
   color: var(--on-surface-variant);
 }
-.device-title {
+.device-card .device-title {
   font-size: 1.2rem;
   font-weight: 650;
   line-height: 1.3;
   margin: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: block;
+  overflow-wrap: anywhere;
 }
 .device-facts {
   display: flex;
@@ -795,6 +804,7 @@ dialog.device-dialog::backdrop {
 }
 .footer-list li {
   margin: 0.4rem 0;
+  list-style: none;
 }
 .footer-list a {
   color: var(--on-surface-variant);

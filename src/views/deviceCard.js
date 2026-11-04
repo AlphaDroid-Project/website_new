@@ -27,7 +27,7 @@ export function deviceCard(d) {
             ${oemChip(d.oem)}
             <span class="device-codename">${esc(d.codename)}</span>
           </div>
-          <h3 class="device-title" title="${esc(d.model)}">${esc(d.model)}</h3>
+          <h3 class="device-title no-margin" title="${esc(d.model)}">${esc(d.model)}</h3>
           <div class="device-facts">
             <span><i aria-hidden="true">today</i>${esc(date)}</span>
             ${version ? `<span><i aria-hidden="true">tag</i>v${esc(version.replace(/^v/i, ''))}</span>` : ''}

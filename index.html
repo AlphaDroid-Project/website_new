@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AlphaDroid ROM | Next-Generation Android Experience</title>
+    <meta
+      name="description"
+      content="AlphaDroid is a custom ROM based on LineageOS/crDroid, with a new look and some extra features and optimizations."
+    />
+    <meta name="theme-color" content="#6750A4" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AlphaDroid" />
+    <meta property="og:title" content="AlphaDroid ROM" />
+    <meta
+      property="og:description"
+      content="A custom Android ROM based on LineageOS/crDroid, with a new look and some extra features and optimizations."
+    />
+    <meta property="og:image" content="/images/logo.jpg" />
+    <link rel="icon" href="/images/fav.ico" type="image/x-icon" />
+    <link rel="preload" href="/data/devices.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/data/device_db.json" as="fetch" crossorigin="anonymous" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app">Skip to content</a>
+    <div id="shell"></div>
+    <main id="app" class="responsive" tabindex="-1">
+      <noscript>
+        <p class="center-align large-padding">
+          AlphaDroid's device list needs JavaScript. Builds are also available on
+          <a href="https://sourceforge.net/projects/alphadroid-project/">SourceForge</a>.
+        </p>
+      </noscript>
+    </main>
+    <div id="footer-slot"></div>
+    <dialog id="device-dialog" class="device-dialog" aria-labelledby="device-dialog-title"></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

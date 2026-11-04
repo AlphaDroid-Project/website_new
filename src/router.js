@@ -1,0 +1,91 @@
+/**
+ * History API router.
+ *
+ *   /                      home (sections #features, #screenshots, #download)
+ *   /devices               full device list
+ *   /devices/<codename>    device list with the details dialog open
+ *
+ * Legacy links from the previous hash-based site keep working: they are
+ * rewritten client-side (the hash never reaches the server):
+ *   /#devices?codename=x -> /devices/x      /#devices -> /devices
+ *   /#home, /#           -> /               /home     -> /
+ *   /#features etc. are already valid in-page anchors on /.
+ */
+
+const listeners = new Set();
+
+export function parse(pathname) {
+  const path = decodeURI(pathname).replace(/\/+$/, '') || '/';
+  if (path === '/' || path === '/index.html') return { name: 'home' };
+  if (path === '/devices') return { name: 'devices' };
+  const m = path.match(/^\/devices\/([^/]+)$/);
+  if (m) return { name: 'devices', codename: m[1] };
+  return { name: 'notfound', path };
+}
+
+/** Map an old-site URL to its new path, or null if it is already current. */
+export function legacyRedirect(loc) {
+  const { pathname, hash, search } = loc;
+  const m = hash.match(/^#devices(?:\?(.*))?$/);
+  if (m) {
+    const codename = new URLSearchParams(m[1] || '').get('codename');
+    return codename ? `/devices/${encodeURIComponent(codename)}` : '/devices';
+  }
+  if (hash === '#home' || hash === '#') return '/' + search;
+  if (pathname === '/home' || pathname === '/home/') return '/' + search + hash;
+  return null;
+}
+
+export function current() {
+  return { ...parse(location.pathname), hash: location.hash };
+}
+
+function emit(meta) {
+  const route = current();
+  listeners.forEach((fn) => fn(route, meta));
+}
+
+export function onRoute(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** Navigate within the app. Returns false for URLs the router doesn't own. */
+export function navigate(to, { replace = false, state = {} } = {}) {
+  const url = new URL(to, location.href);
+  if (url.origin !== location.origin) return false;
+  const target = parse(url.pathname);
+  if (target.name === 'notfound' && url.pathname.startsWith('/tools/')) return false;
+  const same = url.pathname === location.pathname && url.search === location.search;
+  const method = replace ? 'replaceState' : 'pushState';
+  history[method]({ ...state, app: true }, '', url.pathname + url.search + url.hash);
+  emit({ samePage: same, hash: url.hash });
+  return true;
+}
+
+export function startRouter() {
+  const legacy = legacyRedirect(location);
+  if (legacy) history.replaceState({ app: true }, '', legacy);
+
+  window.addEventListener('popstate', () => emit({ pop: true, hash: location.hash }));
+  // Old-style hash links followed within the page (no reload).
+  window.addEventListener('hashchange', () => {
+    const to = legacyRedirect(location);
+    if (to) {
+      history.replaceState({ app: true }, '', to);
+      emit({ hash: location.hash });
+    }
+  });
+
+  // Intercept same-origin <a> clicks marked as app links.
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download') || a.dataset.external != null) return;
+    const href = a.getAttribute('href');
+    if (!href || /^(https?:|mailto:)/i.test(href) && new URL(href).origin !== location.origin) return;
+    if (navigate(href)) e.preventDefault();
+  });
+
+  emit({ initial: true, hash: location.hash });
+}

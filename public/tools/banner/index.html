@@ -2,6 +2,7 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
+        <meta name="robots" content="noindex" />
         <title>AlphaDroid Banner Generator Demo</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <!-- Fonts (site already uses Roboto Flex; include here for standalone demo use) -->
@@ -324,7 +325,7 @@ Here</textarea
         </main>
 
         <!-- Banner generator library -->
-        <script src="../scripts/banner-generator.js"></script>
+        <script src="banner-generator.js"></script>
         <script>
             (function () {
                 const els = {
@@ -342,7 +343,7 @@ Here</textarea
                 };
 
                 // Default sample template bundled in repo
-                const SAMPLE_TEMPLATE = "../images/skeleton.png";
+                const SAMPLE_TEMPLATE = "/images/skeleton.png";
 
                 // Cache for device list and JSON data
                 const cache = {
@@ -378,10 +379,10 @@ Here</textarea
                     let db = null,
                         devices = null;
                     try {
-                        db = await loadJSON("../data/device_db.json");
+                        db = await loadJSON("/data/device_db.json");
                     } catch (_) {}
                     try {
-                        devices = await loadJSON("../data/devices.json");
+                        devices = await loadJSON("/data/devices.json");
                     } catch (_) {}
                     const map = new Map();
 
@@ -611,8 +612,8 @@ Here</textarea
                             // Official device from dropdown
                             options.codename = selectedCode;
                             options.lookup = {
-                                devicesUrl: "../data/devices.json",
-                                deviceDbUrl: "../data/device_db.json",
+                                devicesUrl: "/data/devices.json",
+                                deviceDbUrl: "/data/device_db.json",
                             };
                             // If the option element carries data-official, prefer it as a quick hint
                             try {
@@ -738,7 +739,7 @@ Here</textarea
 
                 const autoUpdateFields = [
                     els.deviceName,
-                    els.brand,
+                    els.codename,
                     els.maintainer,
                     els.manufacturer,
                 ];

@@ -18,13 +18,13 @@
     "fetch-devices": "node scripts/fetch-devices.mjs",
     "health-check": "node scripts/health-check.mjs"
   },
-  "dependencies": {
-    "@fontsource-variable/roboto-flex": "^5.3.0",
-    "@fontsource-variable/roboto-mono": "^5.3.0",
-    "beercss": "^3.13.3"
-  },
   "devDependencies": {
     "vite": "^8.3.5",
     "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "lucide-static": "^1.68.0"
   }
 }

@@ -1,10 +1,12 @@
-/** Quick-view dialog, opened from a card on the device list. */
+/** Quick-view dialog, opened from a tile on the device list. */
 import config from '../config.json';
 import { resolveDevice } from '../data/devices.js';
 import { fetchChangelog, fetchRemoteBuilds, loadDeviceIndex } from '../data/loader.js';
 import { esc, setMeta } from '../util/html.js';
-import { oemChip } from './deviceCard.js';
-import { bindDetails, detailsBodyHtml, deviceDescription, unifiedHtml } from './deviceDetails.js';
+import { icon } from '../ui/icons.js';
+import { brandStyle, oemLabel } from './deviceCard.js';
+import { bindDetails, detailsBodyHtml, deviceDescription } from './deviceDetails.js';
+import { devicePageTitle, deviceSubHtml } from './devicePage.js';
 
 const site = config.site || {};
 
@@ -16,18 +18,19 @@ function dialogEl() {
   return document.getElementById('device-dialog');
 }
 
+const closeBtn = () => `<button type="button" class="btn btn-icon dd-close" aria-label="Close">${icon('x')}</button>`;
+
 function headHtml(device) {
   return `
     <div class="dd-head">
       <div class="dd-media"><img src="${esc(device.image)}" alt="" decoding="async" onerror="this.remove()" /></div>
       <div class="dd-titles">
-        <div class="dd-meta">${oemChip(device.oem)}<span class="device-codename">${esc(device.codename)}</span></div>
+        ${oemLabel(device.oem)}
         <h2 id="device-dialog-title" tabindex="-1">${esc(device.model)}</h2>
-        <p class="dd-maintainer"><i aria-hidden="true">person</i> Maintained by <strong>${esc(device.maintainer || 'Unknown')}</strong></p>
-        ${unifiedHtml(device)}
-        <p class="dd-pagelink"><a href="/devices/${encodeURIComponent(device.key)}" data-full-page><i aria-hidden="true">open_in_full</i><span>Device page</span></a></p>
+        ${deviceSubHtml(device)}
+        <a class="dd-pagelink" href="/devices/${encodeURIComponent(device.key)}" data-full-page>${icon('expand')}<span>Open device page</span></a>
       </div>
-      <button type="button" class="transparent circle dd-close" aria-label="Close"><i>close</i></button>
+      ${closeBtn()}
     </div>`;
 }
 
@@ -72,21 +75,24 @@ export async function openDeviceDialog(codename, { onClose } = {}) {
 
   if (!device) {
     openFor = '__missing__';
-    setMeta(`Device not found | AlphaDroid`, null);
+    dialog.removeAttribute('style');
+    setMeta(`Device not found | ${site.title || 'AlphaDroid'}`, null);
     dialog.innerHTML = `
-      <div class="dd-head"><div class="dd-titles"><h2 id="device-dialog-title">Device not found</h2></div>
-      <button type="button" class="transparent circle dd-close" aria-label="Close"><i>close</i></button></div>
-      <div class="dd-body center-align empty-state"><i class="extra">search_off</i>
-      <p>${index ? `There is no supported device with the codename <code>${esc(codename)}</code>.` : 'Device data could not be loaded.'}</p>
-      <a class="button border round" href="/devices"><i>devices</i><span>Browse all devices</span></a></div>`;
+      <div class="dd-head"><div></div><div class="dd-titles"><h2 id="device-dialog-title">Device not found</h2></div>${closeBtn()}</div>
+      <div class="dd-body"><div class="empty">${icon('searchX')}
+      <p>${index ? `No supported device has the codename <code>${esc(codename)}</code>.` : 'Device data could not be loaded.'}</p>
+      <a class="btn" href="/devices">Browse devices</a></div></div>`;
     dialog.querySelector('.dd-close').focus();
     return;
   }
 
   if (openFor === device.key) return;
   openFor = device.key;
-  setMeta(`${device.model} (${device.codename}) | ${site.logo?.alt || 'AlphaDroid'}`, deviceDescription(device));
-  dialog.innerHTML = `${headHtml(device)}<div class="dd-body"><div class="dd-loading center-align"><progress class="circle"></progress></div></div>`;
+  setMeta(devicePageTitle(device), deviceDescription(device));
+  const style = brandStyle(device.oem).match(/--brand:[^"]+/);
+  if (style) dialog.setAttribute('style', style[0]);
+  else dialog.removeAttribute('style');
+  dialog.innerHTML = `${headHtml(device)}<div class="dd-body"><div class="loading"><span class="spinner"></span></div></div>`;
   dialog.querySelector('#device-dialog-title').focus();
 
   let builds = device.builds;

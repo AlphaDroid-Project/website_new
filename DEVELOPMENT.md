@@ -21,8 +21,9 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 | `src/data/devices.js` | Pure data logic: override merge, hide, aliases, sort, search, formatting (unit tested) |
 | `src/data/loader.js` | Fetching and fallbacks: local JSON → GitHub API listing; raw OTA JSON for devices missing from the aggregate; changelogs |
 | `src/views/*` | Shell/footer, home, devices list, device card, device dialog |
-| `src/config.json` | Site text, M3 theme palette, navigation, OEM brand colours, data URLs, changelog branches |
-| `src/styles/main.css` | Styles on top of BeerCSS 3 (bundled from npm; no CDN) |
+| `src/config.json` | Site text, project facts (Android version, base), navigation, footer links, OEM brand colours, data URLs, changelog branches |
+| `src/styles/tokens.css`, `main.css` | Design system: dark-first tokens (light theme mirrored), glass surfaces, aqua `#3ee6d0` accent with indigo glow; no CSS framework |
+| `src/ui/icons.js`, `logo.js` | Inline SVG icons (Lucide, plus the GitHub mark) and the gradient logo mark; no icon font |
 | `public/` | Copied verbatim: data, images, `sw.js`, `tools/banner`, host config, `404.html` |
 | `scripts/` | Data pipeline (`fetch-devices.mjs`) and `health-check.mjs` |
 | `tests/unit`, `tests/e2e` | Vitest; Playwright checks against the production build |
@@ -30,7 +31,9 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 ### Behaviour carried over from the previous site
 - `device_db.json` is the authoritative list. Override fields win over the OTA data, `hide`/`hidden`
   removes a device, and `aliases` fold codenames into their parent (in search, deep links and the dialog).
-- Cards are sorted newest first by the first build's timestamp. Home shows `ui.deviceLimits.homePreview` (3).
+- Devices are sorted newest first by the first build's timestamp. Home shows the latest
+  `ui.deviceLimits.homePreview` (9) builds, plus a facts line computed from the data (current version,
+  device and maintainer counts) and `config.project` (Android version, base).
 - Search matches every token against codename, model, OEM, aliases and maintainer. OEM filter chips.
 - The dialog shows variants (gapps/vanilla), release date, version, size, source/support links, the changelog and the download.
 - Old links (`/#devices?codename=x`, `/#devices`, `/#home`, `/home`) redirect to the new paths.
@@ -49,6 +52,15 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 - In the browser the page re-renders from the deployed JSON (the same data the build used), then
   adds variant switching, copy buttons and the live changelog.
 - `sitemap.xml` lists `/`, `/devices` and every device page; `robots.txt` points to it.
+
+### Design
+- Product-style, dark-first look (light theme via the header toggle; the choice is saved per browser
+  and applied before first paint). Geist / Geist Mono fonts, glass panels, each device tile glows in
+  its OEM's brand colour (`ui.brandColors`). There are no slogans and no copyright line by design.
+- No CSS framework or icon font: the built `assets/` folder is about 250 KB in total, fonts included. The previous build shipped a 265 KB stylesheet plus 345–430 KB Material Symbols font files.
+- View transitions between home and devices where the browser supports them; animations respect
+  `prefers-reduced-motion`.
+- `/` focuses the device search.
 
 ### Changes and fixes
 - Clean URLs; search and OEM filter state are kept in `?q=` / `?oem=`.

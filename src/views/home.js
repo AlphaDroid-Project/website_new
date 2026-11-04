@@ -1,153 +1,63 @@
 import config from '../config.json';
+import { projectFacts } from '../data/devices.js';
 import { loadDeviceIndex } from '../data/loader.js';
 import { esc, safeUrl, setMeta } from '../util/html.js';
-import { deviceCard } from './deviceCard.js';
+import { icon } from '../ui/icons.js';
+import { logoMark } from '../ui/logo.js';
+import { deviceTile } from './deviceCard.js';
 
-const content = config.content || {};
 const site = config.site || {};
+const project = config.project || {};
+const LIMIT = Number(config.ui?.deviceLimits?.homePreview) || 9;
 
-function hero() {
-  const h = content.hero || {};
-  const buttons = (h.buttons || [])
-    .map(
-      (b) =>
-        `<a class="button round large${b.style === 'secondary' ? ' border' : ''}" href="${esc(safeUrl(b.route))}"><i>${esc(b.icon)}</i><span>${esc(b.text)}</span></a>`,
-    )
-    .join('');
-  return `
-    <section id="hero" class="hero">
-      <div class="hero-inner center-align">
-        ${h.eyebrow ? `<p class="hero-eyebrow">${esc(h.eyebrow)}</p>` : ''}
-        <h1 class="hero-title">${esc(h.title)}</h1>
-        <p class="hero-subtitle">${esc(h.subtitle)}</p>
-        <nav class="center-align wrap hero-actions">${buttons}</nav>
-      </div>
-    </section>`;
-}
-
-function features() {
-  const f = content.features || {};
-  const items = (f.items || [])
-    .map(
-      (i) => `
-      <div class="s12 m6 l4">
-        <article class="feature-card round">
-          <span class="feature-icon"><i aria-hidden="true">${esc(i.icon)}</i></span>
-          <h3>${esc(i.title)}</h3>
-          <p>${esc(i.description)}</p>
-        </article>
-      </div>`,
-    )
-    .join('');
-  return `
-    <section id="features" class="section">
-      <h2 class="section-title center-align">${esc(f.title || 'Features')}</h2>
-      <div class="grid medium-space">${items}</div>
-    </section>`;
-}
-
-function screenshots() {
-  const s = content.screenshots || {};
-  const imgs = s.images || [];
-  const slides = imgs
-    .map(
-      (im, i) => `
-      <figure class="shot" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${imgs.length}: ${esc(im.alt)}">
-        <img src="${esc(safeUrl(im.src))}" alt="${esc(im.alt)}" loading="lazy" decoding="async" width="1080" height="2400" />
-        <figcaption>${esc(im.alt)}</figcaption>
-      </figure>`,
-    )
-    .join('');
-  const dots = imgs.map((im, i) => `<button type="button" class="dot" aria-label="Show ${esc(im.alt)}" data-index="${i}"></button>`).join('');
-  return `
-    <section id="screenshots" class="section">
-      <h2 class="section-title center-align">${esc(s.title || 'Screenshots')}</h2>
-      <div class="carousel" aria-roledescription="carousel" aria-label="Screenshots">
-        <button type="button" class="circle carousel-btn prev" aria-label="Previous screenshot"><i>chevron_left</i></button>
-        <div class="carousel-track" tabindex="0">${slides}</div>
-        <button type="button" class="circle carousel-btn next" aria-label="Next screenshot"><i>chevron_right</i></button>
-      </div>
-      <div class="carousel-dots center-align">${dots}</div>
-    </section>`;
-}
-
-function download() {
-  const d = content.download || {};
-  return `
-    <section id="download" class="section">
-      <h2 class="section-title center-align">${esc(d.title || 'Download')}</h2>
-      <p class="center-align section-lead">The latest builds. Pick your device for downloads, variants and changelogs.</p>
-      <div class="grid medium-space devices-grid" aria-live="polite" aria-busy="true">
-        <div class="s12 center-align"><progress class="circle"></progress></div>
-      </div>
-      <div class="center-align medium-margin">
-        <a class="button round large" href="/devices"><i>devices</i><span>View all devices</span></a>
-      </div>
-    </section>`;
-}
-
-function initCarousel(root) {
-  const track = root.querySelector('.carousel-track');
-  if (!track) return;
-  const slides = [...track.querySelectorAll('.shot')];
-  const dots = [...root.querySelectorAll('.carousel-dots .dot')];
-  const indexNow = () => {
-    const left = track.scrollLeft + track.clientWidth / 2;
-    let best = 0;
-    slides.forEach((s, i) => {
-      if (Math.abs(s.offsetLeft + s.offsetWidth / 2 - left) < Math.abs(slides[best].offsetLeft + slides[best].offsetWidth / 2 - left)) best = i;
-    });
-    return best;
-  };
-  const go = (i) => {
-    const n = Math.max(0, Math.min(slides.length - 1, i));
-    const s = slides[n];
-    track.scrollTo({ left: s.offsetLeft - (track.clientWidth - s.offsetWidth) / 2, behavior: 'smooth' });
-  };
-  const sync = () => {
-    const i = indexNow();
-    dots.forEach((d, j) => d.setAttribute('aria-current', String(i === j)));
-    slides.forEach((s, j) => s.classList.toggle('current', i === j));
-  };
-  root.querySelector('.carousel-btn.prev').addEventListener('click', () => go(indexNow() - 1));
-  root.querySelector('.carousel-btn.next').addEventListener('click', () => go(indexNow() + 1));
-  dots.forEach((d) => d.addEventListener('click', () => go(Number(d.dataset.index))));
-  track.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      go(indexNow() + 1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      go(indexNow() - 1);
-    }
-  });
-  let raf = 0;
-  track.addEventListener('scroll', () => {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(sync);
-  }, { passive: true });
-  const start = Number(config.content?.screenshots?.carousel?.startIndex) || 0;
-  requestAnimationFrame(() => {
-    const s = slides[start];
-    if (s) track.scrollLeft = s.offsetLeft - (track.clientWidth - s.offsetWidth) / 2;
-    sync();
-  });
+/** Facts line: only plain information (version, platform, base, counts). */
+function factsHtml(facts) {
+  const items = [
+    facts?.version ? `<strong>v${esc(facts.version)}</strong>` : '',
+    project.android ? `Android <strong>${esc(project.android)}</strong>` : '',
+    project.base ? esc(project.base) : '',
+    facts ? `<strong>${facts.deviceCount}</strong> devices` : '',
+    facts ? `<strong>${facts.maintainerCount}</strong> maintainers` : '',
+  ].filter(Boolean);
+  return items.map((i) => `<li>${i}</li>`).join('');
 }
 
 export async function renderHome(app) {
   setMeta(site.title || 'AlphaDroid', site.description);
-  app.innerHTML = hero() + features() + screenshots() + download();
-  initCarousel(app.querySelector('#screenshots'));
+  app.innerHTML = `
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container">
+        ${logoMark('hero-logo')}
+        <h1 class="hero-title" id="hero-title">AlphaDroid</h1>
+        <ul class="hero-facts" aria-label="Project facts">${factsHtml(null)}</ul>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="/devices">${icon('search')}<span>Find your device</span></a>
+          <a class="btn btn-lg" href="${esc(safeUrl(config.social?.telegram?.chat))}" target="_blank" rel="noopener noreferrer">${icon('send')}<span>Telegram</span></a>
+        </div>
+      </div>
+    </section>
+    <section class="container latest" id="latest" aria-labelledby="latest-title">
+      <div class="section-head">
+        <h2 class="section-title" id="latest-title">${esc(config.content?.latest?.title || 'Latest builds')}</h2>
+        <a class="link-arrow" href="/devices"><span>All devices</span>${icon('arrowRight')}</a>
+      </div>
+      <div class="tile-grid feed" aria-busy="true"><div class="loading"><span class="spinner"></span></div></div>
+    </section>`;
 
-  const grid = app.querySelector('#download .devices-grid');
-  const limit = Number(config.ui?.deviceLimits?.homePreview) || 3;
+  const grid = app.querySelector('.latest .tile-grid');
   try {
     const index = await loadDeviceIndex();
     if (!grid.isConnected) return;
-    grid.innerHTML = index.devices.slice(0, limit).map(deviceCard).join('');
+    app.querySelector('.hero-facts').innerHTML = factsHtml(projectFacts(index));
+    grid.innerHTML = index.devices.slice(0, LIMIT).map((d) => deviceTile(d, { variants: true })).join('');
+    grid.querySelectorAll('.device-tile').forEach((t, i) => {
+      t.classList.add('reveal');
+      t.style.animationDelay = `${Math.min(i, 8) * 45}ms`;
+    });
   } catch (err) {
     console.error(err);
-    grid.innerHTML = `<div class="s12 center-align error-text"><p>Couldn't load devices right now.</p><a class="button border round" href="/devices">Try the device list</a></div>`;
+    grid.innerHTML = `<div class="empty">${icon('refresh')}<p>Couldn't load the latest builds.</p><a class="btn" href="/devices">Open the device list</a></div>`;
   } finally {
     grid.setAttribute('aria-busy', 'false');
   }

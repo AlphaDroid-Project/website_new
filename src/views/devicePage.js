@@ -3,33 +3,41 @@ import config from '../config.json';
 import { resolveDevice } from '../data/devices.js';
 import { fetchChangelog, fetchRemoteBuilds, loadDeviceIndex } from '../data/loader.js';
 import { esc, setMeta } from '../util/html.js';
-import { oemChip } from './deviceCard.js';
+import { icon } from '../ui/icons.js';
+import { brandStyle, oemLabel } from './deviceCard.js';
 import { bindDetails, detailsBodyHtml, deviceDescription, unifiedHtml } from './deviceDetails.js';
 
 const site = config.site || {};
 
 export function devicePageTitle(device) {
-  return `${device.model} (${device.codename}) | ${site.logo?.alt || 'AlphaDroid'}`;
+  return `${device.model} (${device.codename}) | ${site.title || 'AlphaDroid'}`;
+}
+
+/** Name, codename and maintainer (shared with the quick-view dialog). */
+export function deviceSubHtml(device) {
+  return `
+    <div class="device-sub">
+      <span class="codename">${esc(device.codename)}</span>
+      <span>${icon('user')}${esc(device.maintainer || 'Unknown maintainer')}</span>
+    </div>
+    ${unifiedHtml(device)}`;
 }
 
 /** Pure markup for a device page; `builds` may differ from device.builds (remote fallback). */
 export function devicePageHtml(device, builds = device.builds) {
   return `
-    <section class="section device-page" data-codename="${esc(device.key.toLowerCase())}">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/devices"><i aria-hidden="true">arrow_back</i><span>All devices</span></a>
-      </nav>
-      <div class="device-page-grid">
-        <div class="device-page-media">
+    <section class="container device-page" data-codename="${esc(device.key.toLowerCase())}"${brandStyle(device.oem)}>
+      <a class="back-link" href="/devices">${icon('arrowLeft')}<span>All devices</span></a>
+      <div class="device-hero">
+        <div class="device-stage">
           <img src="${esc(device.image)}" alt="${esc(device.model)}" width="900" height="900" decoding="async" onerror="this.parentElement.classList.add('no-image');this.remove()" />
-          <i class="device-fallback" aria-hidden="true">smartphone</i>
+          ${icon('smartphone', 'media-fallback')}
         </div>
-        <div class="device-page-main">
-          <div class="dd-meta">${oemChip(device.oem)}<span class="device-codename">${esc(device.codename)}</span></div>
-          <h1 class="page-title device-page-title">${esc(device.model)}</h1>
-          <p class="dd-maintainer"><i aria-hidden="true">person</i> Maintained by <strong>${esc(device.maintainer || 'Unknown')}</strong></p>
-          ${unifiedHtml(device)}
-          <div class="device-page-details">${detailsBodyHtml(device, builds, { changelogOpen: true })}</div>
+        <div class="device-head">
+          ${oemLabel(device.oem)}
+          <h1 class="device-name">${esc(device.model)}</h1>
+          ${deviceSubHtml(device)}
+          ${detailsBodyHtml(device, builds, { changelogOpen: true })}
         </div>
       </div>
     </section>`;
@@ -37,11 +45,11 @@ export function devicePageHtml(device, builds = device.builds) {
 
 function notFoundHtml(codename, loaded) {
   return `
-    <section class="section center-align not-found">
-      <i class="extra" aria-hidden="true">search_off</i>
+    <section class="container not-found">
+      ${icon('searchX', 'big')}
       <h1 class="page-title">Device not found</h1>
-      <p>${loaded ? `There is no supported device with the codename <code>${esc(codename)}</code>.` : 'Device data could not be loaded right now.'}</p>
-      <nav class="center-align wrap"><a class="button round" href="/devices"><i>devices</i><span>Browse all devices</span></a></nav>
+      <p>${loaded ? `No supported device has the codename <code>${esc(codename)}</code>.` : 'Device data could not be loaded right now.'}</p>
+      <div class="actions"><a class="btn btn-primary" href="/devices">${icon('search')}<span>Browse devices</span></a></div>
     </section>`;
 }
 
@@ -58,7 +66,7 @@ export async function renderDevicePage(app, codename) {
   if (current !== token) return;
   const device = index && resolveDevice(index, codename);
   if (!device) {
-    setMeta('Device not found | AlphaDroid', null);
+    setMeta(`Device not found | ${site.title || 'AlphaDroid'}`, null);
     app.innerHTML = notFoundHtml(codename, Boolean(index));
     return;
   }

@@ -2,11 +2,12 @@ import config from '../config.json';
 import { filterDevices } from '../data/devices.js';
 import { loadDeviceIndex } from '../data/loader.js';
 import { esc, setMeta } from '../util/html.js';
-import { deviceCard } from './deviceCard.js';
+import { icon } from '../ui/icons.js';
+import { deviceTile } from './deviceCard.js';
 
 const text = config.content?.devices || {};
 const site = config.site || {};
-const DEBOUNCE = Number(config.ui?.animations?.searchDebounce) || 250;
+const DEBOUNCE = Number(config.ui?.searchDebounce) || 200;
 
 let mounted = null; // { root, index }
 
@@ -28,33 +29,46 @@ export function isDevicesMounted(app) {
   return mounted && mounted.root.isConnected && app.contains(mounted.root);
 }
 
+// "/" focuses the search field (unless typing somewhere else).
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest && t.closest('input, textarea, [contenteditable], dialog[open]')) return;
+  const input = document.getElementById('device-search');
+  if (input) {
+    e.preventDefault();
+    input.focus();
+    input.select();
+  }
+});
+
 export async function renderDevices(app) {
   if (isDevicesMounted(app)) return mounted.index;
 
-  setMeta(`Devices | ${site.logo?.alt || 'AlphaDroid'}`, 'Officially supported AlphaDroid devices, with downloads, build variants and changelogs.');
+  setMeta(`Devices | ${site.title || 'AlphaDroid'}`, 'Every device AlphaDroid supports, with downloads, build variants, checksums and changelogs.');
   app.innerHTML = `
-    <section class="section devices-page">
-      <h1 class="page-title center-align">${esc(text.title || 'Devices')}</h1>
-      <p class="center-align section-lead">${esc(text.subtitle || '')}</p>
-      <div class="search-wrap">
-        <div class="field large prefix suffix round fill search-field">
-          <i class="front" aria-hidden="true">search</i>
+    <section class="container devices-page">
+      <header class="page-head">
+        <h1 class="page-title">${esc(text.title || 'Devices')} <span class="count"></span></h1>
+      </header>
+      <div class="toolbar">
+        <label class="search">
+          ${icon('search')}
           <input id="device-search" type="search" autocomplete="off" spellcheck="false"
             placeholder="${esc(text.searchPlaceholder || 'Search devices')}" aria-label="Search devices" />
-          <button type="button" class="transparent circle clear-search" aria-label="Clear search" hidden><i>close</i></button>
-        </div>
+          <button type="button" class="btn btn-icon clear-search" aria-label="Clear search" hidden>${icon('x')}</button>
+          <span class="kbd" aria-hidden="true">/</span>
+        </label>
+        <nav class="filters" aria-label="Filter by manufacturer"></nav>
       </div>
-      <nav class="oem-filter center-align wrap" aria-label="Filter by manufacturer"></nav>
-      <p class="result-count center-align" role="status" aria-live="polite"></p>
-      <div class="grid medium-space devices-grid" aria-busy="true">
-        <div class="s12 center-align"><progress class="circle"></progress></div>
-      </div>
-      <p class="data-stamp center-align"></p>
+      <p class="result-line" role="status" aria-live="polite"></p>
+      <div class="tile-grid compact" aria-busy="true"><div class="loading"><span class="spinner"></span></div></div>
+      <p class="data-stamp"></p>
     </section>`;
 
   const root = app.querySelector('.devices-page');
   mounted = { root, index: null };
-  const grid = root.querySelector('.devices-grid');
+  const grid = root.querySelector('.tile-grid');
 
   let index;
   try {
@@ -62,7 +76,7 @@ export async function renderDevices(app) {
   } catch (err) {
     console.error(err);
     grid.setAttribute('aria-busy', 'false');
-    grid.innerHTML = `<div class="s12 center-align error-text"><h2>Failed to load devices</h2><p>Please try again in a moment.</p><button class="button border round retry" type="button"><i>refresh</i><span>Retry</span></button></div>`;
+    grid.innerHTML = `<div class="empty">${icon('refresh')}<p>Couldn't load the device list.</p><button class="btn retry" type="button">${icon('refresh')}<span>Retry</span></button></div>`;
     grid.querySelector('.retry').addEventListener('click', () => {
       mounted = null;
       renderDevices(app);
@@ -72,42 +86,44 @@ export async function renderDevices(app) {
   if (!root.isConnected) return index;
   mounted.index = index;
 
-  grid.innerHTML = index.devices.map(deviceCard).join('');
+  root.querySelector('.count').textContent = String(index.devices.length);
+  grid.innerHTML = index.devices.map((d) => deviceTile(d)).join('');
   grid.setAttribute('aria-busy', 'false');
-  const cards = new Map([...grid.querySelectorAll('.device-card')].map((c) => [c.dataset.codename, c]));
+  const tiles = new Map([...grid.querySelectorAll('.device-tile')].map((c) => [c.dataset.codename, c]));
 
   if (index.metadata?.fetchedAt) {
     const t = new Date(index.metadata.fetchedAt);
     if (!Number.isNaN(t.getTime())) {
-      root.querySelector('.data-stamp').innerHTML = `Build data synced from the <a href="https://github.com/AlphaDroid-devices/OTA" target="_blank" rel="noopener noreferrer">OTA repository</a> on <time datetime="${esc(t.toISOString())}">${esc(t.toUTCString().replace(' GMT', ' UTC'))}</time>.`;
+      root.querySelector('.data-stamp').innerHTML = `Build data from <a href="https://github.com/AlphaDroid-devices/OTA" target="_blank" rel="noopener noreferrer">AlphaDroid-devices/OTA</a>, synced <time datetime="${esc(t.toISOString())}">${esc(t.toISOString().replace('T', ' ').slice(0, 16))} UTC</time>.`;
     }
   }
 
   const input = root.querySelector('#device-search');
   const clear = root.querySelector('.clear-search');
-  const chipsNav = root.querySelector('.oem-filter');
-  const count = root.querySelector('.result-count');
+  const filters = root.querySelector('.filters');
+  const result = root.querySelector('.result-line');
   let { q, oem } = readParams();
   if (oem && !index.oems.some((o) => o.toLowerCase() === oem.toLowerCase())) oem = '';
   input.value = q;
 
-  const chip = (label, value) =>
-    `<button type="button" class="chip oem-option" data-oem="${esc(value)}" aria-pressed="false">${esc(label)}</button>`;
-  chipsNav.innerHTML = chip('All', '') + index.oems.map((o) => chip(o, o)).join('');
+  const pill = (label, value) => `<button type="button" class="pill oem-option" data-oem="${esc(value)}" aria-pressed="false">${esc(label)}</button>`;
+  filters.innerHTML = pill('All', '') + index.oems.map((o) => pill(o, o)).join('');
 
   const apply = () => {
     const visible = new Set(filterDevices(index.devices, q, oem).map((d) => d.key.toLowerCase()));
-    cards.forEach((c, key) => (c.hidden = !visible.has(key)));
-    chipsNav.querySelectorAll('.oem-option').forEach((b) => {
+    tiles.forEach((t, key) => (t.hidden = !visible.has(key)));
+    filters.querySelectorAll('.oem-option').forEach((b) => {
       const on = b.dataset.oem.toLowerCase() === oem.toLowerCase();
       b.setAttribute('aria-pressed', String(on));
+      // Keep the active filter visible in the horizontally scrolling row.
+      if (on && b.offsetParent) filters.scrollLeft = Math.max(0, b.offsetLeft - filters.offsetLeft - 16);
     });
     clear.hidden = !q;
     const n = visible.size;
-    count.textContent = q || oem ? `${n} of ${index.devices.length} devices` : `${index.devices.length} devices`;
-    let empty = grid.querySelector('.empty-state');
+    result.textContent = q || oem ? `${n} of ${index.devices.length} devices` : `${index.devices.length} devices`;
+    const empty = grid.querySelector('.empty');
     if (!n && !empty) {
-      grid.insertAdjacentHTML('beforeend', `<div class="s12 center-align empty-state"><i class="extra">search_off</i><p>No devices match your search.</p></div>`);
+      grid.insertAdjacentHTML('beforeend', `<div class="empty">${icon('searchX')}<p>No devices match “${esc(q || oem)}”.</p></div>`);
     } else if (n && empty) empty.remove();
     writeParams(q, oem);
   };
@@ -132,12 +148,13 @@ export async function renderDevices(app) {
       apply();
     }
   });
-  clear.addEventListener('click', () => {
+  clear.addEventListener('click', (e) => {
+    e.preventDefault();
     input.value = q = '';
     apply();
     input.focus();
   });
-  chipsNav.addEventListener('click', (e) => {
+  filters.addEventListener('click', (e) => {
     const b = e.target.closest('.oem-option');
     if (!b) return;
     oem = b.dataset.oem.toLowerCase() === oem.toLowerCase() ? '' : b.dataset.oem;

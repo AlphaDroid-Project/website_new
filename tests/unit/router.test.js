@@ -23,11 +23,14 @@ describe('legacyRedirect (old hash URLs keep working)', () => {
     ['/#devices', '/devices'],
     ['/#home', '/'],
     ['/home', '/'],
-    ['/home#features', '/#features'],
+    ['/home#features', '/'],
+    ['/#features', '/'],
+    ['/#screenshots', '/'],
+    ['/#download', '/devices'],
   ])('%s -> %s', (from, to) => expect(legacyRedirect(loc(from))).toBe(to));
 
   it('leaves current URLs alone', () => {
-    for (const u of ['/', '/#features', '/#screenshots', '/#download', '/devices', '/devices/grus?q=x']) {
+    for (const u of ['/', '/#latest', '/devices', '/devices/grus?q=x']) {
       expect(legacyRedirect(loc(u))).toBeNull();
     }
   });

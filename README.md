@@ -1,12 +1,12 @@
 # AlphaDroid ROM Website
 
 The website for [AlphaDroid](https://alphadroid.org), a custom Android ROM based on
-LineageOS/crDroid: features, screenshots, and the supported device list with downloads,
+LineageOS/crDroid: the supported device list with downloads,
 build variants, checksums and changelogs.
 
 This is the refreshed version of
 [alphadroid-project.github.io](https://github.com/alphadroid-project/alphadroid-project.github.io),
-rebuilt with Vite and BeerCSS. It keeps the same live data sources and the same old links
+rebuilt from scratch with Vite and a custom design system. It keeps the same live data sources and the same old links
 (`/#devices?codename=…` still opens the device).
 
 ## Quick start

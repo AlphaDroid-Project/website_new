@@ -23,8 +23,8 @@ describe('devicePageHtml (grus, real data)', () => {
     expect(html).toContain(raw[0].md5);
     expect(html).toContain(raw[0].sha256);
     expect(html).toContain(raw[0].filename);
-    expect(html.match(/class="chip variant"/g)).toHaveLength(raw.length);
-    expect(html).toContain('<details class="det-changelog" open>');
+    expect(html.match(/class="variant"/g)).toHaveLength(raw.length);
+    expect(html).toContain('<details class="panel det-changelog" open>');
   });
   it('renders link groups from the build', () => {
     if (raw[0].dt) expect(html).toContain(`href="${raw[0].dt}"`);
@@ -32,6 +32,7 @@ describe('devicePageHtml (grus, real data)', () => {
   it('titles and descriptions', () => {
     expect(devicePageTitle(grus)).toBe(`${db.overrides.grus.model} (grus) | AlphaDroid`);
     expect(deviceDescription(grus)).toContain('Xiaomi');
+    expect(html).not.toMatch(/©|copyright/i);
   });
 });
 
@@ -41,7 +42,7 @@ describe('detailsBodyHtml', () => {
   });
   it('buildParts switches to another variant', () => {
     if (raw.length < 2) return;
-    expect(buildParts(grus, raw[1]).actions).toContain(raw[1].download);
+    expect(buildParts(grus, raw[1]).download).toContain(raw[1].download);
   });
   it('escapes upstream values', () => {
     const evil = { ...grus, model: '<img src=x onerror=alert(1)>' };

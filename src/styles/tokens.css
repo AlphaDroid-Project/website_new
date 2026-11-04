@@ -1,0 +1,66 @@
+/* AlphaDroid design tokens. Dark-first; light theme mirrors the structure. */
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #07080c;
+  --bg-raised: #0d0f15;
+  --glass: rgb(255 255 255 / 0.045);
+  --glass-strong: rgb(255 255 255 / 0.075);
+  --glass-hover: rgb(255 255 255 / 0.09);
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --fg: #eceef4;
+  --fg-muted: #a0a3b4;
+  --fg-subtle: #6c7083;
+  --accent: #3ee6d0;
+  --accent-strong: #6ff2e0;
+  --accent-ink: #032420;
+  --accent-text: #5ff0dd;
+  --glow-a: #3ee6d0;
+  --glow-b: #6d5dfc;
+  --glow-strength: 0.55;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 50px -20px rgb(0 0 0 / 0.7);
+  --danger: #ff7a8a;
+  --header-bg: rgb(7 8 12 / 0.72);
+  --tile-media: radial-gradient(120% 90% at 50% 100%, rgb(255 255 255 / 0.07), transparent 60%);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f9;
+  --bg-raised: #ffffff;
+  --glass: rgb(255 255 255 / 0.7);
+  --glass-strong: rgb(255 255 255 / 0.9);
+  --glass-hover: #ffffff;
+  --line: rgb(16 20 36 / 0.08);
+  --line-strong: rgb(16 20 36 / 0.16);
+  --fg: #0b0d14;
+  --fg-muted: #4f5466;
+  --fg-subtle: #7d8194;
+  --accent: #2fd8c3;
+  --accent-strong: #19c2ad;
+  --accent-ink: #032420;
+  --accent-text: #0a8c7d;
+  --glow-a: #2fd8c3;
+  --glow-b: #7b6dff;
+  --glow-strength: 0.35;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 18px 40px -22px rgb(20 24 40 / 0.35);
+  --danger: #d02f48;
+  --header-bg: rgb(244 245 249 / 0.75);
+  --tile-media: radial-gradient(120% 90% at 50% 100%, rgb(16 20 36 / 0.06), transparent 60%);
+}
+
+:root {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r-sm: 10px;
+  --r: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+  --header-h: 68px;
+  --container: 1200px;
+  --gutter: clamp(16px, 4vw, 32px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 220ms;
+}

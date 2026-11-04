@@ -133,3 +133,25 @@ describe('formatting helpers', () => {
     expect(urls).toContain('https://raw/main/spacewar_changelog.txt');
   });
 });
+
+import { compareVersions, projectFacts, variantNames } from '../../src/data/devices.js';
+
+describe('project facts', () => {
+  it('compares dotted versions numerically', () => {
+    expect(compareVersions('4.10', '4.7')).toBeGreaterThan(0);
+    expect(compareVersions('v4.7', '4.7')).toBe(0);
+    expect(compareVersions('2.1', '10.0')).toBeLessThan(0);
+  });
+  it('derives version and counts from the real data', () => {
+    const f = projectFacts(index);
+    const versions = index.devices.map((d) => d.builds[0]?.version).filter((v) => /^\d+(\.\d+)*$/.test(v || ''));
+    const max = versions.sort(compareVersions).at(-1);
+    expect(f.version).toBe(max);
+    expect(f.deviceCount).toBe(index.devices.length);
+    expect(f.maintainerCount).toBeGreaterThan(10);
+    expect(f.lastRelease).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+  it('lists variant names', () => {
+    expect(variantNames(resolveDevice(index, 'grus')).sort()).toEqual(['gapps', 'vanilla']);
+  });
+});

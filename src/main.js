@@ -1,6 +1,5 @@
-import '@fontsource-variable/roboto-flex';
-import '@fontsource-variable/roboto-mono';
-import 'beercss/dist/cdn/beer.min.css';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import './styles/main.css';
 
 import { initTheme } from './theme.js';
@@ -11,12 +10,10 @@ import { isDevicesMounted, renderDevices } from './views/devices.js';
 import { closeDeviceDialog, openDeviceDialog } from './views/deviceDialog.js';
 import { leaveDevicePage, renderDevicePage } from './views/devicePage.js';
 import { setMeta } from './util/html.js';
+import { icon } from './ui/icons.js';
 import config from './config.json';
 
 initTheme();
-// BeerCSS runtime (menus, ripples, field states). Imported after the body
-// class is set so it doesn't override the chosen light/dark mode.
-import('beercss/dist/cdn/beer.min.js');
 
 // The previous site shipped a caching service worker; /sw.js now unregisters
 // itself, and this removes any registration left in returning browsers.
@@ -29,7 +26,6 @@ renderShell(document.getElementById('shell'));
 renderFooter(document.getElementById('footer-slot'));
 
 let view = null;
-let sectionObserver = null;
 let dialogFromList = false;
 
 function focusHeading() {
@@ -50,33 +46,17 @@ function scrollToHash(hash, smooth) {
   return false;
 }
 
-function watchSections(route) {
-  sectionObserver?.disconnect();
-  sectionObserver = null;
-  if (route.name !== 'home' || !('IntersectionObserver' in window)) return;
-  const visible = new Map();
-  sectionObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => visible.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
-      const best = [...visible.entries()].filter(([, r]) => r > 0).sort((a, b) => b[1] - a[1])[0];
-      updateActiveNav(route, best && best[0] !== 'hero' ? best[0] : null);
-    },
-    { rootMargin: '-35% 0px -45% 0px', threshold: [0, 0.01, 0.25, 0.5] },
-  );
-  app.querySelectorAll('section[id]').forEach((s) => sectionObserver.observe(s));
-}
-
 function renderNotFound(path) {
-  setMeta('Page not found | AlphaDroid', null);
+  setMeta(`Page not found | ${config.site?.title || 'AlphaDroid'}`, null);
   app.innerHTML = `
-    <section class="section center-align not-found">
-      <i class="extra" aria-hidden="true">explore_off</i>
+    <section class="container not-found">
+      ${icon('searchX', 'big')}
       <h1 class="page-title">Page not found</h1>
       <p>Nothing lives at <code></code>.</p>
-      <nav class="center-align wrap">
-        <a class="button round" href="/"><i>home</i><span>Home</span></a>
-        <a class="button border round" href="/devices"><i>devices</i><span>Devices</span></a>
-      </nav>
+      <div class="actions">
+        <a class="btn btn-primary" href="/devices">${icon('search')}<span>Browse devices</span></a>
+        <a class="btn" href="/">Home</a>
+      </div>
     </section>`;
   app.querySelector('code').textContent = path;
 }
@@ -84,7 +64,7 @@ function renderNotFound(path) {
 onRoute(async (route, meta = {}) => {
   const prevView = view;
   view = route.name;
-  updateActiveNav(route, null);
+  updateActiveNav(route);
 
   if (route.name !== 'devices') {
     dialogFromList = false;
@@ -93,16 +73,13 @@ onRoute(async (route, meta = {}) => {
   }
 
   if (route.name === 'home') {
-    const fresh = prevView !== 'home' || !app.querySelector('#hero');
+    const fresh = prevView !== 'home' || !app.querySelector('.hero');
     if (fresh) await renderHome(app);
     else setMeta(config.site?.title || 'AlphaDroid', config.site?.description);
-    watchSections(route);
     if (!scrollToHash(route.hash, !fresh || !meta.initial) && fresh && !meta.pop) window.scrollTo(0, 0);
     if (fresh && !meta.initial && !route.hash) focusHeading();
     return;
   }
-
-  watchSections(route);
 
   if (route.name === 'devices') {
     const wasMounted = isDevicesMounted(app);

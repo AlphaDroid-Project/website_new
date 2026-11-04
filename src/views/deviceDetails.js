@@ -16,11 +16,12 @@ import {
   variantLabel,
 } from '../data/devices.js';
 import { esc, safeUrl } from '../util/html.js';
+import { icon } from '../ui/icons.js';
 
 export const SF_FILES = (config.social?.sourceforge || 'https://sourceforge.net/projects/alphadroid-project/').replace(/\/?$/, '/files/');
 
-function fact(icon, label, value, cls) {
-  return `<div class="fact"><i aria-hidden="true">${icon}</i><div><div class="fact-label">${label}</div><div class="fact-value ${cls}">${esc(value)}</div></div></div>`;
+function spec(label, value, cls) {
+  return `<div class="spec"><div class="spec-label">${label}</div><div class="spec-value ${cls}">${esc(value)}</div></div>`;
 }
 
 function hashRow(label, value) {
@@ -28,8 +29,8 @@ function hashRow(label, value) {
   return `
     <div class="hash-row">
       <span class="hash-label">${label}</span>
-      <code class="hash-value">${esc(value)}</code>
-      <button type="button" class="transparent circle small copy-hash" aria-label="Copy ${label}"><i>content_copy</i></button>
+      <code class="hash-value" title="${esc(value)}">${esc(value)}</code>
+      <button type="button" class="btn btn-icon copy-hash" aria-label="Copy ${label}">${icon('copy')}</button>
     </div>`;
 }
 
@@ -38,10 +39,8 @@ function linksHtml(build) {
     .map(
       (g) => `
       <div class="link-group">
-        <div class="fact-label">${esc(g.name)}</div>
-        <nav class="wrap">${g.items
-          .map((i) => `<a class="chip" href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(i.label)}</span><i class="small">open_in_new</i></a>`)
-          .join('')}</nav>
+        <span class="group-label">${esc(g.name)}</span>
+        ${g.items.map((i) => `<a class="pill" href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer">${esc(i.label)}${icon('external')}</a>`).join('')}
       </div>`,
     )
     .join('');
@@ -52,17 +51,14 @@ export function buildParts(device, build) {
   const b = build || {};
   const size = buildSize(b);
   const hasSize = size !== '' && size != null;
+  const hashes = hashRow('SHA-256', b.sha256) + hashRow('MD5', b.md5);
   return {
-    summary: `
-      <div class="det-facts">
-        ${fact('update', 'Released', buildDate(b, device), 'det-date')}
-        ${fact('tag', 'Version', buildVersion(b), 'det-version')}
-        ${fact('storage', 'Size', formatBytes(size), 'det-size')}
-      </div>
-      ${b.filename ? `<p class="det-filename"><i aria-hidden="true">description</i><code>${esc(b.filename)}</code></p>` : ''}
-      <div class="det-hashes">${hashRow('SHA-256', b.sha256)}${hashRow('MD5', b.md5)}</div>`,
+    specs: spec('Released', buildDate(b, device), 'det-date') + spec('Version', buildVersion(b), 'det-version') + spec('Size', formatBytes(size), 'det-size'),
+    download: `
+      <a class="btn btn-primary btn-lg det-download" href="${esc(downloadUrl(b, device, SF_FILES))}" target="_blank" rel="noopener noreferrer">${icon('download')}<span>${hasSize ? `Download · ${esc(formatBytes(size))}` : 'Download'}</span></a>
+      ${b.filename ? `<p class="det-filename">${icon('file')}<span>${esc(b.filename)}</span></p>` : ''}`,
+    hashes,
     links: linksHtml(b),
-    actions: `<a class="button round large primary det-download" href="${esc(downloadUrl(b, device, SF_FILES))}" target="_blank" rel="noopener noreferrer"><i>download</i><span>${hasSize ? `Download (${esc(formatBytes(size))})` : 'Download'}</span></a>`,
   };
 }
 
@@ -70,12 +66,12 @@ export function buildParts(device, build) {
 export function unifiedHtml(device) {
   const codes = unifiedCodenames(device);
   if (codes.length < 2) return '';
-  return `<p class="det-unified"><i aria-hidden="true">merge</i> Unified build for ${codes.map((c) => `<code>${esc(c)}</code>`).join(', ')}</p>`;
+  return `<p class="det-unified">One build for ${codes.map((c) => `<code>${esc(c)}</code>`).join(', ')}</p>`;
 }
 
 export function noBuildsHtml(device) {
-  return `<div class="center-align empty-state"><i class="extra">hourglass_empty</i><p>No builds have been published for this device yet.</p>
-    <a class="button border round" href="${esc(SF_FILES + encodeURIComponent(device.codename))}" target="_blank" rel="noopener noreferrer"><i>folder_open</i><span>Browse SourceForge</span></a></div>`;
+  return `<div class="empty">${icon('hourglass')}<p>No builds have been published for this device yet.</p>
+    <a class="btn" href="${esc(SF_FILES + encodeURIComponent(device.codename))}" target="_blank" rel="noopener noreferrer">${icon('folder')}<span>Browse SourceForge</span></a></div>`;
 }
 
 /** Full details body for a device, showing the first build. */
@@ -84,20 +80,21 @@ export function detailsBodyHtml(device, builds, { changelogOpen = false } = {}) 
   const parts = buildParts(device, builds[0]);
   const variants =
     builds.length > 1
-      ? `<div class="det-variants"><div class="fact-label">Build variant</div><nav class="wrap" role="group" aria-label="Build variant">${builds
-          .map((b, i) => `<button type="button" class="chip variant" data-index="${i}" aria-pressed="${i === 0}">${esc(variantLabel(b, i))}</button>`)
-          .join('')}</nav></div>`
+      ? `<div class="segmented" role="group" aria-label="Build variant">${builds
+          .map((b, i) => `<button type="button" class="variant" data-index="${i}" aria-pressed="${i === 0}">${esc(variantLabel(b, i))}</button>`)
+          .join('')}</div>`
       : '';
   return `
     <div class="det" data-device="${esc(device.key)}">
       ${variants}
-      <div class="det-summary">${parts.summary}</div>
-      <details class="det-changelog"${changelogOpen ? ' open' : ''}>
-        <summary><i aria-hidden="true">history</i><span>Changelog</span><span class="changelog-state">Loading…</span></summary>
+      <div class="specs">${parts.specs}</div>
+      <div class="det-download-row">${parts.download}</div>
+      <div class="panel hashes"${parts.hashes ? '' : ' hidden'}>${parts.hashes}</div>
+      <details class="panel det-changelog"${changelogOpen ? ' open' : ''}>
+        <summary>${icon('history')}<span>Changelog</span><span class="changelog-state">Loading…</span>${icon('chevronDown', 'chev')}</summary>
         <pre class="changelog-text" tabindex="0"></pre>
       </details>
-      <div class="det-links">${parts.links}</div>
-      <nav class="det-actions right-align">${parts.actions}</nav>
+      <div class="link-groups det-links">${parts.links}</div>
     </div>`;
 }
 
@@ -114,9 +111,12 @@ export function bindDetails(root, device, builds, { fetchChangelog, isCurrent = 
     const v = e.target.closest('.variant');
     if (v) {
       const parts = buildParts(device, builds[Number(v.dataset.index)]);
-      det.querySelector('.det-summary').innerHTML = parts.summary;
+      det.querySelector('.specs').innerHTML = parts.specs;
+      det.querySelector('.det-download-row').innerHTML = parts.download;
+      const hashes = det.querySelector('.hashes');
+      hashes.innerHTML = parts.hashes;
+      hashes.hidden = !parts.hashes;
       det.querySelector('.det-links').innerHTML = parts.links;
-      det.querySelector('.det-actions').innerHTML = parts.actions;
       det.querySelectorAll('.variant').forEach((b) => b.setAttribute('aria-pressed', String(b === v)));
       return;
     }
@@ -125,14 +125,18 @@ export function bindDetails(root, device, builds, { fetchChangelog, isCurrent = 
     const code = btn.closest('.hash-row').querySelector('.hash-value');
     try {
       await navigator.clipboard.writeText(code.textContent);
-      btn.querySelector('i').textContent = 'check';
+      btn.innerHTML = icon('check');
+      btn.classList.add('copied');
     } catch {
       const range = document.createRange();
       range.selectNodeContents(code);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
     }
-    setTimeout(() => (btn.querySelector('i').textContent = 'content_copy'), 1500);
+    setTimeout(() => {
+      btn.innerHTML = icon('copy');
+      btn.classList.remove('copied');
+    }, 1500);
   });
 
   const state = det.querySelector('.changelog-state');
@@ -151,11 +155,11 @@ export function bindDetails(root, device, builds, { fetchChangelog, isCurrent = 
     () => {
       if (!isCurrent()) return;
       state.textContent = 'Unavailable';
-      pre.textContent = 'The changelog service could not be reached.';
+      pre.textContent = 'The changelog could not be loaded.';
     },
   );
 }
 
 export function deviceDescription(device) {
-  return `Download AlphaDroid for the ${[device.oem, device.model].filter(Boolean).join(' ')} (${device.codename}), maintained by ${device.maintainer || 'the AlphaDroid team'}. Build variants, checksums and changelog.`;
+  return `AlphaDroid for the ${[device.oem, device.model].filter(Boolean).join(' ')} (${device.codename}), maintained by ${device.maintainer || 'the AlphaDroid team'}. Downloads, build variants, checksums and changelog.`;
 }

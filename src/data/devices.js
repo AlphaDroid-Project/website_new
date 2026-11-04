@@ -280,3 +280,39 @@ export function textColorFor(hex) {
   const b = parseInt(h.slice(4, 6), 16);
   return 0.299 * r + 0.587 * g + 0.114 * b > 186 ? '#000000' : '#ffffff';
 }
+
+/** Compare dotted numeric versions ("4.10" > "4.7"); non-numeric parts sort first. */
+export function compareVersions(a, b) {
+  const pa = String(a ?? '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10));
+  const pb = String(b ?? '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10));
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = Number.isFinite(pa[i]) ? pa[i] : -1;
+    const y = Number.isFinite(pb[i]) ? pb[i] : -1;
+    if (x !== y) return x - y;
+  }
+  return 0;
+}
+
+/** Plain facts for the home page, derived from the device index. */
+export function projectFacts(index) {
+  const devices = (index && index.devices) || [];
+  let version = '';
+  for (const d of devices) {
+    const v = d.builds[0] && d.builds[0].version;
+    if (v && /^\d+(\.\d+)*$/.test(String(v)) && (!version || compareVersions(v, version) > 0)) version = String(v);
+  }
+  const maintainers = new Set(devices.map((d) => String(d.maintainer || '').trim().toLowerCase()).filter(Boolean));
+  const lastRelease = devices.length ? updatedTime(devices[0]) : 0;
+  return {
+    version,
+    deviceCount: devices.length,
+    maintainerCount: maintainers.size,
+    oemCount: (index && index.oems && index.oems.length) || 0,
+    lastRelease: lastRelease ? new Date(lastRelease).toISOString().split('T')[0] : '',
+  };
+}
+
+/** Distinct variant labels of a device's builds (e.g. ["gapps", "vanilla"]). */
+export function variantNames(device) {
+  return [...new Set((device.builds || []).map((b) => b.buildvariant).filter(Boolean).map(String))];
+}

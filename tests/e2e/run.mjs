@@ -73,48 +73,65 @@ const newPage = async (viewport = { width: 1280, height: 900 }) => {
 try {
   const page = await newPage();
 
-  await check('home shows hero and the 3 newest devices', async () => {
+  await check('home: factual hero and the 9 latest builds, newest first', async () => {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-    assert((await page.locator('.hero-title').textContent()).includes('Future of Android'), 'hero title');
-    assert((await page.locator('#download .device-card').count()) === 3, 'expected 3 preview cards');
-    const first = await page.locator('#download .device-card').first().getAttribute('data-codename');
+    assert((await page.locator('h1').textContent()) === 'AlphaDroid', 'h1');
+    await page.waitForSelector('#latest .device-tile');
+    const facts = await page.locator('.hero-facts').textContent();
+    assert(/v\d+(\.\d+)*/.test(facts) && facts.includes(`${expectedCount} devices`) && facts.includes('Android'), `facts: ${facts}`);
+    const tiles = page.locator('#latest .device-tile');
+    assert((await tiles.count()) === 9, `expected 9 tiles, got ${await tiles.count()}`);
+    const shown = await tiles.evaluateAll((els) => els.map((e) => e.dataset.codename));
+    const ts = (code) => {
+      const f = devicesFile.devices.find((d) => d.name.replace(/\.json$/, '').toLowerCase() === code);
+      return Number(f?.data?.response?.[0]?.timestamp || 0);
+    };
+    for (let i = 1; i < shown.length; i++) assert(ts(shown[i - 1]) >= ts(shown[i]), `order at ${shown[i]}`);
     const newest = [...devicesFile.devices]
       .filter((d) => db.overrides[d.name.replace(/\.json$/, '').toLowerCase()] && !hidden.has(d.name.replace(/\.json$/, '').toLowerCase()))
       .sort((a, b) => (b.data.response?.[0]?.timestamp || 0) - (a.data.response?.[0]?.timestamp || 0))[0];
-    assert(first === newest.name.replace(/\.json$/, '').toLowerCase(), `newest should be ${newest.name}, got ${first}`);
+    assert(shown[0] === newest.name.replace(/\.json$/, '').toLowerCase(), `newest should be ${newest.name}, got ${shown[0]}`);
   });
 
-  await check('section anchors scroll on the home page', async () => {
-    await page.click('nav.rail a[data-route="/#screenshots"]');
-    await page.waitForTimeout(800);
-    const top = await page.locator('#screenshots').evaluate((e) => e.getBoundingClientRect().top);
-    assert(top >= 0 && top < 200, `screenshots top ${top}`);
-    assert(page.url().endsWith('/#screenshots'), page.url());
+  await check('no marketing slogans or copyright on any page', async () => {
+    for (const path of ['/', '/devices', '/devices/grus']) {
+      await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+      // Site chrome and copy only; changelogs are maintainers' own text.
+      const text = await page.evaluate(() => {
+        const clone = document.body.cloneNode(true);
+        clone.querySelectorAll('.changelog-text').forEach((e) => e.remove());
+        return clone.innerText;
+      });
+      for (const bad of ['Experience the Future', 'Powerful Features', 'Blazing Performance', '©', 'Copyright', 'Site by']) {
+        assert(!text.includes(bad), `${path} contains "${bad}"`);
+      }
+    }
   });
 
   await check(`devices page lists ${expectedCount} devices from device_db.json`, async () => {
     await page.goto(`${base}/devices`, { waitUntil: 'networkidle' });
-    assert((await page.locator('.device-card').count()) === expectedCount, `count ${await page.locator('.device-card').count()}`);
-    assert((await page.locator('.result-count').textContent()).includes(String(expectedCount)), 'result count text');
+    assert((await page.locator('.device-tile').count()) === expectedCount, `count ${await page.locator('.device-tile').count()}`);
+    assert((await page.locator('.result-line').textContent()).includes(String(expectedCount)), 'result count text');
+    assert((await page.locator('.page-title .count').textContent()) === String(expectedCount), 'title count');
   });
 
   await check('search filters by codename and alias, and updates ?q=', async () => {
     await page.fill('#device-search', 'aston');
     await page.press('#device-search', 'Enter');
-    const visible = await page.locator('.device-card:not([hidden])').evaluateAll((els) => els.map((e) => e.dataset.codename));
+    const visible = await page.locator('.device-tile:not([hidden])').evaluateAll((els) => els.map((e) => e.dataset.codename));
     assert(visible.includes('aston') && visible.includes('astonc'), `visible ${visible}`);
     assert(new URL(page.url()).searchParams.get('q') === 'aston', page.url());
     await page.fill('#device-search', 'citrine');
     await page.press('#device-search', 'Enter');
-    const v2 = await page.locator('.device-card:not([hidden])').evaluateAll((els) => els.map((e) => e.dataset.codename));
+    const v2 = await page.locator('.device-tile:not([hidden])').evaluateAll((els) => els.map((e) => e.dataset.codename));
     assert(v2.length === 1 && v2[0] === 'beryl', `alias search ${v2}`);
     await page.press('#device-search', 'Escape');
-    assert((await page.locator('.device-card:not([hidden])').count()) === expectedCount, 'escape clears');
+    assert((await page.locator('.device-tile:not([hidden])').count()) === expectedCount, 'escape clears');
   });
 
   await check('OEM filter chips', async () => {
     await page.click('.oem-option[data-oem="OnePlus"]');
-    const oems = await page.locator('.device-card:not([hidden]) .oem-chip').allTextContents();
+    const oems = await page.locator('.device-tile:not([hidden]) .oem').allTextContents();
     assert(oems.length > 0 && oems.every((o) => o === 'OnePlus'), `oems ${oems}`);
     assert(new URL(page.url()).searchParams.get('oem') === 'OnePlus', page.url());
     await page.click('.oem-option[data-oem=""]');
@@ -182,39 +199,39 @@ try {
 
   await check('list card opens the quick-view dialog; Escape returns to /devices', async () => {
     await page.goto(`${base}/devices`, { waitUntil: 'networkidle' });
-    await page.click('.device-card[data-codename="grus"] .device-link');
+    await page.click('.device-tile[data-codename="grus"] .tile-link');
     await page.waitForSelector('dialog[open] .det-download');
     assert(new URL(page.url()).pathname === '/devices/grus', page.url());
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     assert((await page.locator('dialog[open]').count()) === 0, 'still open');
     assert(new URL(page.url()).pathname === '/devices', page.url());
-    assert((await page.locator('.device-card').count()) === expectedCount, 'list still shown');
+    assert((await page.locator('.device-tile').count()) === expectedCount, 'list still shown');
   });
 
   await check('dialog Back closes it; "Device page" link opens the full page', async () => {
-    await page.click('.device-card[data-codename="grus"] .device-link');
+    await page.click('.device-tile[data-codename="grus"] .tile-link');
     await page.waitForSelector('dialog[open] .det-download');
     await page.goBack();
     await page.waitForTimeout(200);
     assert((await page.locator('dialog[open]').count()) === 0, 'dialog open after back');
     assert(new URL(page.url()).pathname === '/devices', page.url());
-    await page.click('.device-card[data-codename="grus"] .device-link');
+    await page.click('.device-tile[data-codename="grus"] .tile-link');
     await page.waitForSelector('dialog[open] [data-full-page]');
     await page.click('dialog[open] [data-full-page]');
     await page.waitForSelector('.device-page .det-download');
     assert((await page.locator('dialog[open]').count()) === 0, 'dialog closed');
     assert(new URL(page.url()).pathname === '/devices/grus', page.url());
     await page.goBack();
-    await page.waitForSelector('.devices-page .device-card');
+    await page.waitForSelector('.devices-page .device-tile');
     assert(new URL(page.url()).pathname === '/devices', `back -> ${page.url()}`);
   });
 
   await check('home card opens the full device page', async () => {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-    const codename = await page.locator('#download .device-card').first().getAttribute('data-codename');
-    await page.click('#download .device-card .device-link >> nth=0');
-    await page.waitForSelector('.device-page .det-actions');
+    const codename = await page.locator('#latest .device-tile').first().getAttribute('data-codename');
+    await page.click('#latest .device-tile .tile-link >> nth=0');
+    await page.waitForSelector('.device-page .det-download');
     assert(new URL(page.url()).pathname.toLowerCase() === `/devices/${codename}`, page.url());
   });
 
@@ -245,6 +262,13 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await check('"/" focuses the device search', async () => {
+    await page.goto(`${base}/devices`, { waitUntil: 'networkidle' });
+    await page.locator('body').click({ position: { x: 5, y: 300 } });
+    await page.keyboard.press('/');
+    assert((await page.evaluate(() => document.activeElement?.id)) === 'device-search', 'focused');
+  });
+
   await check('legacy /home and #devices paths redirect', async () => {
     await page.goto(`${base}/home`, { waitUntil: 'networkidle' });
     assert(new URL(page.url()).pathname === '/', page.url());
@@ -268,11 +292,14 @@ try {
 
   await check('theme toggle switches light/dark', async () => {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-    const before = await page.evaluate(() => document.body.className);
+    // auto -> dark -> light
     await page.click('.theme-toggle');
+    assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'dark');
     await page.click('.theme-toggle');
-    const after = await page.evaluate(() => document.body.className);
-    assert(/(light|dark)/.test(before) && /(light|dark)/.test(after), `${before} / ${after}`);
+    assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'light');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'persisted');
+    await page.click('.theme-toggle');
   });
 
   await check('no uncaught page errors', async () => assert(!pageErrors.length, pageErrors.join(' | ')));

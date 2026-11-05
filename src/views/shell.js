@@ -23,11 +23,9 @@ export function renderShell(placeholder) {
     `
     <header class="site-header">
       <div class="container">
-        <a href="/" class="brand" aria-label="AlphaDroid home">${logoMark()}<span class="brand-word">AlphaDroid</span></a>
-        <nav aria-label="Main">${menu
+        <nav class="main-nav" aria-label="Main">${menu
           .map((m) => `<a class="nav-link" href="${esc(safeUrl(m.route))}" data-route="${esc(m.route)}">${esc(m.label)}</a>`)
           .join('')}</nav>
-        <span class="header-sep" aria-hidden="true"></span>
         <a class="btn btn-icon" href="${esc(safeUrl(social.github))}" target="_blank" rel="noopener noreferrer" aria-label="GitHub">${icon('github')}</a>
         <a class="btn btn-icon" href="${esc(safeUrl(social.telegram?.chat))}" target="_blank" rel="noopener noreferrer" aria-label="Telegram">${icon('send')}</a>
         <button class="btn btn-icon theme-toggle" type="button">${icon(MODE_ICON[currentMode()])}</button>

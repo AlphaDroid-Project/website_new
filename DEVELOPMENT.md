@@ -61,6 +61,8 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 - View transitions between home and devices where the browser supports them; animations respect
   `prefers-reduced-motion`.
 - `/` focuses the device search.
+- The header has no logo (the home page shows the large one, and the footer keeps a small one). The Home and
+  Devices links mark the current page with a blue tint (`--glow-c`, the OnePlus 13 blue).
 
 ### Changes and fixes
 - Clean URLs; search and OEM filter state are kept in `?q=` / `?oem=`.

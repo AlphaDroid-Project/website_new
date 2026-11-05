@@ -12,6 +12,10 @@
   "navigation": {
     "menu": [
       {
+        "label": "Home",
+        "route": "/"
+      },
+      {
         "label": "Devices",
         "route": "/devices"
       }

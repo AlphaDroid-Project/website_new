@@ -269,6 +269,39 @@ try {
     assert((await page.evaluate(() => document.activeElement?.id)) === 'device-search', 'focused');
   });
 
+  await check('header: no logo, Home/Devices links, current page tinted', async () => {
+    const state = async () =>
+      page.evaluate(() => {
+        const links = [...document.querySelectorAll('.site-header .nav-link')];
+        return {
+          headerLogo: document.querySelectorAll('.site-header .logo-mark').length,
+          footerLogo: document.querySelectorAll('.site-footer .logo-mark').length,
+          labels: links.map((a) => a.textContent),
+          current: links.filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.textContent),
+          bg: Object.fromEntries(links.map((a) => [a.textContent, getComputedStyle(a).backgroundColor])),
+        };
+      });
+    const transparent = (c) => c === 'rgba(0, 0, 0, 0)' || c === 'transparent';
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    let s = await state();
+    assert(s.headerLogo === 0 && s.footerLogo === 1, `logos header=${s.headerLogo} footer=${s.footerLogo}`);
+    assert(s.labels.join(',') === 'Home,Devices', `labels ${s.labels}`);
+    assert(s.current.join() === 'Home', `home current ${s.current}`);
+    assert(!transparent(s.bg.Home) && transparent(s.bg.Devices), `bg ${JSON.stringify(s.bg)}`);
+    for (const path of ['/devices', '/devices/grus']) {
+      await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+      s = await state();
+      assert(s.current.join() === 'Devices', `${path} current ${s.current}`);
+      assert(!transparent(s.bg.Devices) && transparent(s.bg.Home), `${path} bg ${JSON.stringify(s.bg)}`);
+    }
+    await page.click('.site-header .nav-link[href="/"]');
+    await page.waitForSelector('.hero');
+    s = await state();
+    assert(s.current.join() === 'Home', `after click ${s.current}`);
+    await page.goto(`${base}/does/not/exist`, { waitUntil: 'networkidle' });
+    // static 404.html has no header; in-app not-found is covered by the router
+  });
+
   await check('legacy /home and #devices paths redirect', async () => {
     await page.goto(`${base}/home`, { waitUntil: 'networkidle' });
     assert(new URL(page.url()).pathname === '/', page.url());

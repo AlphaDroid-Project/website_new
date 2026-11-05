@@ -1,54 +1,65 @@
-/* AlphaDroid design tokens. Dark-first; light theme mirrors the structure. */
+/*
+ * AlphaDroid design tokens. Dark-first; light theme mirrors the structure.
+ *
+ * Palette sampled from the device photos in public/images/devices:
+ *   green  - Xiaomi 13 Ultra olive leather (ishtar.png: #98c68b, #699366, #4c6c4c)
+ *   blue   - OnePlus 13 Midnight Ocean (dodge.png: #6192c6, #3f66a4, #051735)
+ *   purple - OnePlus 13 crystal wallpaper edge (#4e67a9) pushed toward violet
+ * Green is the interactive accent; blue tints the dark background; the glow
+ * blends green -> blue -> purple. Contrast pairs are WCAG AA or better.
+ */
 
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #07080c;
-  --bg-raised: #0d0f15;
-  --glass: rgb(255 255 255 / 0.045);
-  --glass-strong: rgb(255 255 255 / 0.075);
-  --glass-hover: rgb(255 255 255 / 0.09);
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.16);
+  --bg: #060a14;
+  --bg-raised: #0b1220;
+  --glass: rgb(200 220 255 / 0.045);
+  --glass-strong: rgb(200 220 255 / 0.075);
+  --glass-hover: rgb(200 220 255 / 0.09);
+  --line: rgb(200 220 255 / 0.085);
+  --line-strong: rgb(200 220 255 / 0.16);
   --fg: #eceef4;
-  --fg-muted: #a0a3b4;
-  --fg-subtle: #6c7083;
-  --accent: #3ee6d0;
-  --accent-strong: #6ff2e0;
-  --accent-ink: #032420;
-  --accent-text: #5ff0dd;
-  --glow-a: #3ee6d0;
-  --glow-b: #6d5dfc;
-  --glow-strength: 0.55;
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 50px -20px rgb(0 0 0 / 0.7);
+  --fg-muted: #9ea6b8;
+  --fg-subtle: #6c7590;
+  --accent: #9fcf91;
+  --accent-strong: #b4dca8;
+  --accent-ink: #0c1a0b;
+  --accent-text: #a9d79c;
+  --glow-a: #6f9b64;
+  --glow-c: #3f66a4;
+  --glow-b: #7a68e0;
+  --glow-strength: 0.6;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 50px -20px rgb(0 0 0 / 0.75);
   --danger: #ff7a8a;
-  --header-bg: rgb(7 8 12 / 0.72);
-  --tile-media: radial-gradient(120% 90% at 50% 100%, rgb(255 255 255 / 0.07), transparent 60%);
+  --header-bg: rgb(6 10 20 / 0.72);
+  --tile-media: radial-gradient(120% 90% at 50% 100%, rgb(160 190 255 / 0.07), transparent 60%);
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f4f5f9;
+  --bg: #f3f5f1;
   --bg-raised: #ffffff;
   --glass: rgb(255 255 255 / 0.7);
   --glass-strong: rgb(255 255 255 / 0.9);
   --glass-hover: #ffffff;
-  --line: rgb(16 20 36 / 0.08);
-  --line-strong: rgb(16 20 36 / 0.16);
-  --fg: #0b0d14;
-  --fg-muted: #4f5466;
-  --fg-subtle: #7d8194;
-  --accent: #2fd8c3;
-  --accent-strong: #19c2ad;
-  --accent-ink: #032420;
-  --accent-text: #0a8c7d;
-  --glow-a: #2fd8c3;
-  --glow-b: #7b6dff;
-  --glow-strength: 0.35;
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 18px 40px -22px rgb(20 24 40 / 0.35);
+  --line: rgb(14 24 40 / 0.08);
+  --line-strong: rgb(14 24 40 / 0.16);
+  --fg: #0b0f14;
+  --fg-muted: #4c5563;
+  --fg-subtle: #7a8291;
+  --accent: #8cbf7e;
+  --accent-strong: #7db36e;
+  --accent-ink: #0c1a0b;
+  --accent-text: #3f6a3a;
+  --glow-a: #8cbf7e;
+  --glow-c: #6192c6;
+  --glow-b: #8a7cf0;
+  --glow-strength: 0.4;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 18px 40px -22px rgb(20 30 50 / 0.35);
   --danger: #d02f48;
-  --header-bg: rgb(244 245 249 / 0.75);
-  --tile-media: radial-gradient(120% 90% at 50% 100%, rgb(16 20 36 / 0.06), transparent 60%);
+  --header-bg: rgb(243 245 241 / 0.78);
+  --tile-media: radial-gradient(120% 90% at 50% 100%, rgb(14 24 40 / 0.06), transparent 60%);
 }
 
 :root {

@@ -36,8 +36,9 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(40% 50% at 25% 30%, color-mix(in srgb, var(--glow-a) calc(var(--glow-strength) * 22%), transparent), transparent 70%),
-    radial-gradient(40% 50% at 78% 20%, color-mix(in srgb, var(--glow-b) calc(var(--glow-strength) * 28%), transparent), transparent 70%);
+    radial-gradient(38% 50% at 18% 30%, color-mix(in srgb, var(--glow-a) calc(var(--glow-strength) * 24%), transparent), transparent 70%),
+    radial-gradient(40% 50% at 50% 12%, color-mix(in srgb, var(--glow-c) calc(var(--glow-strength) * 30%), transparent), transparent 70%),
+    radial-gradient(38% 50% at 84% 26%, color-mix(in srgb, var(--glow-b) calc(var(--glow-strength) * 26%), transparent), transparent 70%);
   filter: blur(20px);
 }
 img,
@@ -406,8 +407,9 @@ main#app {
   transform: translateX(-50%);
   z-index: -1;
   background:
-    radial-gradient(45% 55% at 38% 50%, color-mix(in srgb, var(--glow-a) calc(var(--glow-strength) * 70%), transparent), transparent 70%),
-    radial-gradient(45% 55% at 64% 45%, color-mix(in srgb, var(--glow-b) calc(var(--glow-strength) * 80%), transparent), transparent 70%);
+    radial-gradient(40% 55% at 30% 52%, color-mix(in srgb, var(--glow-a) calc(var(--glow-strength) * 75%), transparent), transparent 70%),
+    radial-gradient(40% 55% at 50% 42%, color-mix(in srgb, var(--glow-c) calc(var(--glow-strength) * 80%), transparent), transparent 70%),
+    radial-gradient(40% 55% at 70% 50%, color-mix(in srgb, var(--glow-b) calc(var(--glow-strength) * 80%), transparent), transparent 70%);
   filter: blur(60px);
   opacity: 0.9;
   animation: glow-drift 14s ease-in-out infinite alternate;
@@ -424,7 +426,7 @@ main#app {
   width: clamp(96px, 14vw, 132px);
   height: auto;
   margin: 0 auto 28px;
-  filter: drop-shadow(0 0 40px color-mix(in srgb, var(--glow-a) 55%, transparent));
+  filter: drop-shadow(0 0 40px color-mix(in srgb, var(--glow-c) 60%, transparent));
 }
 .hero-title {
   font-size: clamp(3rem, 1.4rem + 7vw, 6.5rem);

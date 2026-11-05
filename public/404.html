@@ -7,15 +7,15 @@
     <title>Page not found | AlphaDroid</title>
     <link rel="icon" href="/images/fav.ico" type="image/x-icon" />
     <style>
-      :root { color-scheme: dark; --bg: #07080c; --fg: #eceef4; --muted: #a0a3b4; --line: rgb(255 255 255 / 0.12); --accent: #3ee6d0; --ink: #032420; --a: #3ee6d0; --b: #6d5dfc; }
+      :root { color-scheme: dark; --bg: #060a14; --fg: #eceef4; --muted: #9ea6b8; --line: rgb(200 220 255 / 0.14); --accent: #9fcf91; --ink: #0c1a0b; --a: #6f9b64; --c: #3f66a4; --b: #7a68e0; }
       @media (prefers-color-scheme: light) {
-        :root { color-scheme: light; --bg: #f4f5f9; --fg: #0b0d14; --muted: #4f5466; --line: rgb(16 20 36 / 0.14); --accent: #2fd8c3; }
+        :root { color-scheme: light; --bg: #f3f5f1; --fg: #0b0f14; --muted: #4c5563; --line: rgb(14 24 40 / 0.14); --accent: #8cbf7e; }
       }
       html, body { height: 100%; margin: 0; }
       body { display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--fg); text-align: center;
         font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
       body::before { content: ''; position: fixed; inset: 15% 20% auto; height: 50vh; z-index: -1; filter: blur(70px); opacity: .45;
-        background: radial-gradient(45% 55% at 35% 50%, var(--a), transparent 70%), radial-gradient(45% 55% at 65% 50%, var(--b), transparent 70%); }
+        background: radial-gradient(40% 55% at 28% 50%, var(--a), transparent 70%), radial-gradient(40% 55% at 50% 45%, var(--c), transparent 70%), radial-gradient(40% 55% at 72% 50%, var(--b), transparent 70%); }
       svg { width: 72px; height: 72px; margin: 0 auto 24px; display: block; }
       .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); letter-spacing: .2em; font-size: 13px; }
       h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); letter-spacing: -0.045em; margin: 8px 0 12px; }
@@ -27,7 +27,7 @@
   </head>
   <body>
     <main>
-      <svg viewBox="0 0 69 70" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ee6d0"/><stop offset="1" stop-color="#6d5dfc"/></linearGradient></defs><path fill="url(#g)" d="M25.5508 1.07617C29.3887 -1.13945 34.2959 0.175799 36.5117 4.01367L67.6592 57.9609C69.8747 61.7988 68.5593 66.707 64.7217 68.9229C60.8839 71.1384 55.9766 69.823 53.7607 65.9854L29.5723 24.0908L14.9746 49.375C12.7589 53.2128 7.85155 54.5279 4.01367 52.3125C0.175837 50.0967 -1.13936 45.1895 1.07617 41.3516L22.3633 4.48047C23.0406 3.10165 24.1205 1.90197 25.5508 1.07617ZM28.875 0.709961C28.1907 0.70788 27.5022 0.774053 26.8213 0.916016L37.0762 18.6768C39.0455 22.0873 43.2639 23.3899 46.7764 21.793L45.8291 20.1523C43.223 21.2365 40.1543 20.2461 38.7051 17.7363L28.875 0.709961Z"/></svg>
+      <svg viewBox="0 0 69 70" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f9b64"/><stop offset="0.55" stop-color="#3f66a4"/><stop offset="1" stop-color="#7a68e0"/></linearGradient></defs><path fill="url(#g)" d="M25.5508 1.07617C29.3887 -1.13945 34.2959 0.175799 36.5117 4.01367L67.6592 57.9609C69.8747 61.7988 68.5593 66.707 64.7217 68.9229C60.8839 71.1384 55.9766 69.823 53.7607 65.9854L29.5723 24.0908L14.9746 49.375C12.7589 53.2128 7.85155 54.5279 4.01367 52.3125C0.175837 50.0967 -1.13936 45.1895 1.07617 41.3516L22.3633 4.48047C23.0406 3.10165 24.1205 1.90197 25.5508 1.07617ZM28.875 0.709961C28.1907 0.70788 27.5022 0.774053 26.8213 0.916016L37.0762 18.6768C39.0455 22.0873 43.2639 23.3899 46.7764 21.793L45.8291 20.1523C43.223 21.2365 40.1543 20.2461 38.7051 17.7363L28.875 0.709961Z"/></svg>
       <div class="code">404</div>
       <h1>Page not found</h1>
       <p>This page doesn't exist. If you were looking for a device, it may not be supported.</p>

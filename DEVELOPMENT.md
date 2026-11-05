@@ -22,7 +22,7 @@ AlphaDroid-devices/OTA (device JSON, changelogs)
 | `src/data/loader.js` | Fetching and fallbacks: local JSON → GitHub API listing; raw OTA JSON for devices missing from the aggregate; changelogs |
 | `src/views/*` | Shell/footer, home, devices list, device card, device dialog |
 | `src/config.json` | Site text, project facts (Android version, base), navigation, footer links, OEM brand colours, data URLs, changelog branches |
-| `src/styles/tokens.css`, `main.css` | Design system: dark-first tokens (light theme mirrored), glass surfaces, aqua `#3ee6d0` accent with indigo glow; no CSS framework |
+| `src/styles/tokens.css`, `main.css` | Design system: dark-first tokens (light theme mirrored), glass surfaces, palette from the Xiaomi 13 Ultra (green accent `#9fcf91`) and OnePlus 13 (Midnight Ocean blue background tint, blue/purple glow), sampled from the repo's device photos; no CSS framework |
 | `src/ui/icons.js`, `logo.js` | Inline SVG icons (Lucide, plus the GitHub mark) and the gradient logo mark; no icon font |
 | `public/` | Copied verbatim: data, images, `sw.js`, `tools/banner`, host config, `404.html` |
 | `scripts/` | Data pipeline (`fetch-devices.mjs`) and `health-check.mjs` |

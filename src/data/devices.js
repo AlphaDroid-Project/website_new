@@ -221,6 +221,25 @@ export function variantLabel(build, i) {
   return String(build.buildvariant || build.buildtype || build.filename || build.version || `Variant ${i + 1}`);
 }
 
+/**
+ * Button labels for a device's builds. Builds that share a variant (e.g. two
+ * gapps releases) also get their date, then their version, then their position,
+ * using only as much as it takes to tell them apart.
+ */
+export function buildLabels(builds) {
+  let labels = builds.map(variantLabel);
+  const details = [(b) => formatDate(b.timestamp), (b) => b.version && `v${String(b.version).replace(/^v/i, '')}`, (b, i) => `#${i + 1}`];
+  for (const detail of details) {
+    const seen = labels.map((l) => l.toLowerCase());
+    if (new Set(seen).size === seen.length) break;
+    labels = labels.map((l, i) => {
+      const extra = seen.filter((s) => s === seen[i]).length > 1 && detail(builds[i], i);
+      return extra ? `${l} · ${extra}` : l;
+    });
+  }
+  return labels;
+}
+
 export function buildSize(build) {
   return build ? build.size ?? build.filesize ?? build.size_bytes ?? '' : '';
 }

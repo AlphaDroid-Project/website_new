@@ -7,13 +7,13 @@
 import config from '../config.json';
 import {
   buildDate,
+  buildLabels,
   buildSize,
   buildVersion,
   downloadUrl,
   formatBytes,
   linkGroups,
   unifiedCodenames,
-  variantLabel,
 } from '../data/devices.js';
 import { esc, safeUrl } from '../util/html.js';
 import { icon } from '../ui/icons.js';
@@ -80,8 +80,8 @@ export function detailsBodyHtml(device, builds, { changelogOpen = false } = {}) 
   const parts = buildParts(device, builds[0]);
   const variants =
     builds.length > 1
-      ? `<div class="segmented" role="group" aria-label="Build variant">${builds
-          .map((b, i) => `<button type="button" class="variant" data-index="${i}" aria-pressed="${i === 0}">${esc(variantLabel(b, i))}</button>`)
+      ? `<div class="segmented" role="group" aria-label="Build variant">${buildLabels(builds)
+          .map((label, i) => `<button type="button" class="variant" data-index="${i}" aria-pressed="${i === 0}">${esc(label)}</button>`)
           .join('')}</div>`
       : '';
   return `

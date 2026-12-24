@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   buildDeviceIndex,
+  buildLabels,
   changelogCandidates,
   downloadUrl,
   filterDevices,
@@ -153,5 +154,28 @@ describe('project facts', () => {
   });
   it('lists variant names', () => {
     expect(variantNames(resolveDevice(index, 'grus')).sort()).toEqual(['gapps', 'vanilla']);
+  });
+});
+
+describe('buildLabels', () => {
+  const nov = { buildvariant: 'gapps', timestamp: 1794845353, version: '4.7' };
+  const sep = { buildvariant: 'gapps', timestamp: 1789833916, version: '4.7' };
+  const vanilla = { buildvariant: 'vanilla', timestamp: 1789833916, version: '4.7' };
+
+  it('keeps plain labels when the variants differ', () => {
+    expect(buildLabels([nov, vanilla])).toEqual(['gapps', 'vanilla']);
+  });
+  it('adds the date only to builds that share a variant', () => {
+    expect(buildLabels([nov, sep, vanilla])).toEqual(['gapps · 2026-11-16', 'gapps · 2026-09-19', 'vanilla']);
+  });
+  it('falls back to version, then position', () => {
+    expect(buildLabels([nov, { ...nov, version: '4.8' }])).toEqual(['gapps · 2026-11-16 · v4.7', 'gapps · 2026-11-16 · v4.8']);
+    expect(buildLabels([{ buildvariant: 'gapps' }, { buildvariant: 'gapps' }])).toEqual(['gapps · #1', 'gapps · #2']);
+  });
+  it('gives every build of every device its own label (real data)', () => {
+    for (const d of index.devices) {
+      const labels = buildLabels(d.builds).map((l) => l.toLowerCase());
+      expect(new Set(labels).size, d.key).toBe(labels.length);
+    }
   });
 });
